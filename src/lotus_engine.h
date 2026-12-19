@@ -40,20 +40,26 @@ enum {
 };
 
 enum {
-    MENU_NONE = 0,
-    MENU_LEAD = 1,
-    MENU_BASS = 2
+    ALT_OFF  = 0,
+    ALT_BASS = 1,
+    ALT_LEAD = 2,
+    ALT_BOTH = 3,
+    ALT_COUNT = 4
 };
 
 enum {
-    FOCUS_NONE = 0,
-    FOCUS_KEY = 1,
-    FOCUS_SET = 2,
+    MENU_NONE = 0,
+    MENU_ALT  = 1
+};
+
+enum {
+    FOCUS_NONE    = 0,
+    FOCUS_KEY     = 1,
+    FOCUS_SET     = 2,
     FOCUS_VOICING = 3,
     FOCUS_PERFORM = 4,
-    FOCUS_BASS = 5,
-    FOCUS_LEAD = 6,
-    FOCUS_COUNT = 7
+    FOCUS_ALT     = 5,
+    FOCUS_COUNT   = 6
 };
 
 // Consume 1 encoder detent to wake a focus overlay on T1 MAIN without editing.
@@ -82,8 +88,12 @@ static const char* const LOTUS_RH_NAMES[RH_COUNT] = {
     "24-CHORD", "MELODY", "SCALE"
 };
 
+static const char* const LOTUS_ALT_NAMES[ALT_COUNT] = {
+    "OFF", "BASS", "LEAD", "B+L"
+};
+
 static const char* const LOTUS_BASS_NAMES[BASS_MODE_COUNT] = {
-    "OFF", "SLASH", "ROOT", "ROOT+5", "SOLO"
+    "SLASH", "ROOT", "SUB", "PEDAL", "SOLO"
 };
 
 static const u32 LOTUS_STRUM_GAPS[RATE_COUNT] = { 2, 4, 6, 10, 16, 24, 36 };
@@ -100,15 +110,16 @@ struct LotusParams {
     int key;        // 0..11 (F..B via chromatic root C=0..B=11)
     int key_minor;  // 0=MAJ, 1=MIN
     int set_idx;    // 0..11
-    int voicing;    // -6..+6 Orchid continuous voicing rotation
-    int chord_notes;// 3..8 notes in chord voicing
-    int smart_lead; // 0=DIAL, 1=AUTO voice-lead
+    int voicing;    // 0..5 classic voicings (CLOSE, INV 1, INV 2, DROP 2, WIDE, HIGH)
+    int chord_notes;// 0=SET default, 3..8 notes in chord voicing
+    int smart_lead; // 0=FIXED, 1=AUTO voice-lead
     int perform;    // 0..11
     int rate_idx;   // 0..6
     int slop;       // 0..100 (edited in FEEL tab only)
-    int bass_mode;  // 0..4 (OFF, SLASH, ROOT, ROOT+5, SOLO)
-    int bass_slot;  // 1..8=Synth Patch 1..8 (extra when != live_sound, else live synth)
-    int lead_slot;  // 0=LIVE synth, 1..8=Synth Patch 1..8 for right-hand sound
+    int alt_engine; // 0=OFF, 1=BASS, 2=LEAD (mutually exclusive extra sound engine)
+    int bass_mode;  // 0..4 (SLASH, ROOT, SUB, PEDAL, SOLO)
+    int bass_slot;  // 0=SAME (live synth), 1..8=Synth Patch 1..8 (extra when != live_sound, else live synth)
+    int lead_slot;  // 0=SAME (live synth), 1..8=Synth Patch 1..8 for right-hand sound
     int rh_mode;    // 0..2 (24-CHORD, MELODY, SCALE)
     int latch;      // 0..1
     int active_tab; // 0..3
@@ -126,6 +137,7 @@ struct LotusVisualState {
     int perform;
     int rate_idx;
     int slop;
+    int alt_engine;
     int bass_mode;
     int bass_slot;
     int lead_slot;
@@ -230,7 +242,7 @@ private:
     int bass_pitch_;
     int bass_is_extra_;
     int bass_extra_slot_; // 0..7
-    int saved_bass_mode_;
+    int saved_alt_engine_;
 
     int active_chord_pitches_[LOTUS_MAX_CHORD_VOICES];
     int active_chord_count_;
@@ -247,7 +259,6 @@ private:
     int arp_step_;
     int arp_dir_;
     int saved_slop_;
-    int bass_step_toggle_;
     u32 last_vel_;
     u32 cur_tick_;
     u32 next_arp_tick_;
@@ -262,15 +273,16 @@ public:
         params.key = 0;         // C
         params.key_minor = 0;   // MAJ
         params.set_idx = 0;     // PSYCH POP
-        params.voicing = 0;     // Root position (Orchid dial center)
+        params.voicing = VOI_CLOSE; // Root position classic voicing
         params.chord_notes = LOTUS_CHORD_NOTES_SET; // 0=SET default (chord-set natural count), 3..8 override
-        params.smart_lead = 0;  // DIAL mode (voicing dial controls exact rotation)
+        params.smart_lead = 0;  // FIXED voicing (toggle AUTO for voice-leading)
         params.perform = PERF_STRUM_DN;
         params.rate_idx = 2;    // M / 1/16T
         params.slop = 25;       // 25% (FEEL tab)
+        params.alt_engine = ALT_BASS; // Mutually exclusive extra engine: OFF / BASS / LEAD
         params.bass_mode = BASS_SLASH;
-        params.bass_slot = 8;   // Synth Patch 8
-        params.lead_slot = 2;   // Right-hand Sound: Synth Patch 2 (0 = LIVE)
+        params.bass_slot = 8;   // 0=OFF, 1..8=Synth Patch 1..8
+        params.lead_slot = 2;   // 0=OFF (live synth), 1..8=Synth Patch 1..8
         params.rh_mode = RH_BANK_B;
         params.latch = 0;
         params.active_tab = TAB_MAIN;
@@ -284,7 +296,7 @@ public:
         tempo_x100 = 12000;
         clock_source = 0;
         rng_ = 0x13579bdfu;
-        saved_bass_mode_ = BASS_SLASH;
+        saved_alt_engine_ = ALT_BASS;
         reset_runtime_only();
     }
 
@@ -312,7 +324,6 @@ public:
         arp_step_ = 0;
         arp_dir_ = 1;
         saved_slop_ = 55;
-        bass_step_toggle_ = 0;
         last_vel_ = 100;
         cur_tick_ = 0;
         next_arp_tick_ = 0;
@@ -333,40 +344,50 @@ public:
         params.key = mod12(params.key);
         params.key_minor = params.key_minor ? 1 : 0;
         params.set_idx = mod12(params.set_idx);
-        params.voicing = clamp_i(params.voicing, LOTUS_VOICING_MIN, LOTUS_VOICING_MAX);
+        params.voicing = clamp_i(params.voicing, 0, VOI_COUNT - 1);
         if (params.chord_notes <= 0) params.chord_notes = LOTUS_CHORD_NOTES_SET;
         else params.chord_notes = clamp_i(params.chord_notes, LOTUS_CHORD_NOTES_MIN, LOTUS_CHORD_NOTES_MAX);
         params.smart_lead = params.smart_lead ? 1 : 0;
         params.perform = clamp_i(params.perform, 0, PERF_COUNT - 1);
         params.rate_idx = clamp_i(params.rate_idx, 0, RATE_COUNT - 1);
         params.slop = clamp_i(params.slop, 0, 100);
+        params.alt_engine = clamp_i(params.alt_engine, 0, ALT_COUNT - 1);
+        if (params.alt_engine != ALT_OFF) saved_alt_engine_ = params.alt_engine;
         params.bass_mode = clamp_i(params.bass_mode, 0, BASS_MODE_COUNT - 1);
-        params.bass_slot = clamp_i(params.bass_slot, 1, 8);
+        params.bass_slot = clamp_i(params.bass_slot, 0, 8);
         params.lead_slot = clamp_i(params.lead_slot, 0, 8);
-        if (params.bass_mode != BASS_OFF) saved_bass_mode_ = params.bass_mode;
         params.rh_mode = clamp_i(params.rh_mode, 0, RH_COUNT - 1);
         params.latch = params.latch ? 1 : 0;
         params.active_tab = clamp_i(params.active_tab, 0, TAB_COUNT - 1);
     }
 
+    int lead_slot_for_engine() const {
+        return (params.alt_engine == ALT_BOTH) ? params.bass_slot : params.lead_slot;
+    }
+
+    int bass_enabled() const {
+        return (params.alt_engine == ALT_BASS || params.alt_engine == ALT_BOTH) ? 1 : 0;
+    }
+
     int bass_uses_extra() const {
-        return (params.bass_mode != BASS_OFF && extra_ready && (params.bass_slot - 1) != live_sound) ? 1 : 0;
+        return (bass_enabled() && params.bass_slot > 0 && extra_ready && (params.bass_slot - 1) != live_sound) ? 1 : 0;
     }
 
     int lead_uses_extra() const {
-        return (params.lead_slot > 0 && extra_ready && (params.lead_slot - 1) != live_sound) ? 1 : 0;
+        int ls = lead_slot_for_engine();
+        return ((params.alt_engine == ALT_LEAD || params.alt_engine == ALT_BOTH) && ls > 0 && extra_ready && (ls - 1) != live_sound) ? 1 : 0;
     }
 
     int max_live_chord_voices() const {
-        if (params.bass_mode == BASS_SOLO) return 0;
+        if (bass_enabled() && params.bass_mode == BASS_SOLO) return 0;
         int cap = LOTUS_MAX_SYNTH_VOICES;
-        if (params.bass_mode != BASS_OFF && !bass_uses_extra()) --cap;
+        if (bass_enabled() && !bass_uses_extra()) --cap;
         return cap < 1 ? 1 : cap;
     }
 
     // Legacy compatibility helper for callers expecting max_chord_voices()
     int max_chord_voices() const {
-        if (params.bass_mode == BASS_SOLO) return 0;
+        if (bass_enabled() && params.bass_mode == BASS_SOLO) return 0;
         if (params.chord_notes <= 0) return LOTUS_CHORD_NOTES_SET;
         return clamp_i(params.chord_notes, LOTUS_CHORD_NOTES_MIN, LOTUS_CHORD_NOTES_MAX);
     }
@@ -391,21 +412,50 @@ public:
         params.key_minor = idx & 1;
     }
 
-    void cycle_bass_patch_only(int delta) {
+    void step_voicing(int delta) {
         if (delta == 0) return;
-        int cur = clamp_i(params.bass_slot, 1, 8) - 1;
-        int next = cur + delta;
-        while (next < 0) next += 8;
-        while (next >= 8) next -= 8;
-        params.bass_slot = next + 1;
+        params.voicing = clamp_i(params.voicing + delta, 0, VOI_COUNT - 1);
     }
 
-    void step_rh_slot(int delta) {
+    void step_alt_engine(int delta, int wrap) {
+        if (delta == 0) return;
+        int next = params.alt_engine + delta;
+        if (wrap) {
+            while (next < 0) next += ALT_COUNT;
+            while (next >= ALT_COUNT) next -= ALT_COUNT;
+        } else {
+            next = clamp_i(next, 0, ALT_COUNT - 1);
+        }
+        params.alt_engine = next;
+        if (next != ALT_OFF) saved_alt_engine_ = next;
+    }
+
+    void step_bass_slot(int delta) {
+        if (delta == 0) return;
+        int next = clamp_i(params.bass_slot, 0, 8) + delta;
+        while (next < 0) next += 9;
+        while (next >= 9) next -= 9;
+        params.bass_slot = next;
+    }
+
+    void step_lead_slot(int delta) {
         if (delta == 0) return;
         int next = clamp_i(params.lead_slot, 0, 8) + delta;
         while (next < 0) next += 9;
         while (next >= 9) next -= 9;
         params.lead_slot = next;
+    }
+
+    void step_active_alt_slot(int delta) {
+        if (delta == 0) return;
+        if (params.alt_engine == ALT_OFF) {
+            params.alt_engine = (saved_alt_engine_ != ALT_OFF) ? saved_alt_engine_ : ALT_BASS;
+        }
+        if (params.alt_engine == ALT_BASS || params.alt_engine == ALT_BOTH) {
+            step_bass_slot(delta);
+        } else if (params.alt_engine == ALT_LEAD) {
+            step_lead_slot(delta);
+        }
     }
 
     void step_rh_mode(int delta) {
@@ -416,36 +466,12 @@ public:
         params.rh_mode = rh;
     }
 
-    void step_bass_menu_patch(int delta) {
+    void step_bass_mode(int delta) {
         if (delta == 0) return;
-        int cur = (params.bass_mode == BASS_OFF) ? 0 : clamp_i(params.bass_slot, 1, 8);
-        int next = cur + delta;
-        while (next < 0) next += 9;
-        while (next >= 9) next -= 9;
-        if (next == 0) {
-            if (params.bass_mode != BASS_OFF) saved_bass_mode_ = params.bass_mode;
-            params.bass_mode = BASS_OFF;
-        } else {
-            params.bass_slot = next;
-            if (params.bass_mode == BASS_OFF) {
-                params.bass_mode = (saved_bass_mode_ != BASS_OFF) ? saved_bass_mode_ : BASS_SLASH;
-            }
-        }
-    }
-
-    void step_bass_mode(int delta, int allow_off) {
-        if (delta == 0) return;
-        int cur = clamp_i(params.bass_mode, 0, BASS_MODE_COUNT - 1);
-        if (allow_off) {
-            params.bass_mode = clamp_i(cur + delta, 0, BASS_MODE_COUNT - 1);
-            if (params.bass_mode != BASS_OFF) saved_bass_mode_ = params.bass_mode;
-        } else {
-            int s = (cur == BASS_OFF) ? BASS_SLASH : (cur + delta);
-            while (s < 1) s += 4;
-            while (s > 4) s -= 4;
-            params.bass_mode = s;
-            saved_bass_mode_ = s;
-        }
+        int s = clamp_i(params.bass_mode, 0, BASS_MODE_COUNT - 1) + delta;
+        while (s < 0) s += BASS_MODE_COUNT;
+        while (s >= BASS_MODE_COUNT) s -= BASS_MODE_COUNT;
+        params.bass_mode = s;
     }
 
     void shift_octave_history(int semitones) {
@@ -552,9 +578,32 @@ public:
         }
     }
 
-    void on_bass_changed(LotusOpBuffer& out) {
-        if (params.bass_mode == BASS_OFF && bass_sounding_) {
+    void on_alt_engine_changed(LotusOpBuffer& out) {
+        if (!bass_enabled() && bass_sounding_) {
             stop_bass(out);
+        }
+        int cleared_extra = 0;
+        int lead_ok = (params.alt_engine == ALT_LEAD || params.alt_engine == ALT_BOTH);
+        int lead_ex_slot = clamp_i(lead_slot_for_engine() - 1, 0, 7);
+        for (int s = 0; s < 2; ++s) {
+            for (int k = 0; k < LOTUS_HELD_SLOTS; ++k) {
+                HeldSlot& hs = held_[s][k];
+                if (hs.state == 2 && hs.melody_is_extra) {
+                    if (!lead_ok || hs.melody_extra_slot != (u8)lead_ex_slot) {
+                        out.push(OP_EXTRA_OFF, hs.melody_extra_slot, hs.melody_pitch, 0);
+                        hs.melody_is_extra = 0;
+                        hs.state = 0;
+                        cleared_extra = 1;
+                    }
+                }
+            }
+        }
+        if (params.alt_engine != ALT_BASS && params.alt_engine != ALT_BOTH && bass_sounding_ && bass_is_extra_) {
+            stop_bass(out);
+            cleared_extra = 1;
+        }
+        if (params.alt_engine == ALT_OFF || cleared_extra) {
+            out.push(OP_EXTRA_STOP, 0, 0, 0);
         }
     }
 
@@ -677,7 +726,11 @@ public:
                 mel = compute_melody_note(rc, params.key, params.key_minor, rh, master_octave);
             }
             int use_extra = lead_uses_extra();
-            u8 slot = (u8)clamp_i(params.lead_slot - 1, 0, 7);
+            u8 slot = (u8)clamp_i(lead_slot_for_engine() - 1, 0, 7);
+
+            if (use_extra && (bass_holds(1, slot, (u8)mel) || any_melody_holds(1, slot, (u8)mel))) {
+                out.push(OP_EXTRA_OFF, slot, (u8)mel, 0);
+            }
 
             held_[src][slot_idx].state = 2;
             held_[src][slot_idx].melody_pitch = (u8)mel;
@@ -744,8 +797,13 @@ public:
                     if (arp_step_ < 0 || arp_step_ >= active_chord_count_) arp_step_ = 0;
                     int p = active_chord_pitches_[arp_step_];
                     int v = humanize_velocity((int)last_vel_);
-                    emit_chord_note_on(p, v, out);
-                    schedule_event(cur_tick_ + gate, p, 0, 1);
+                    u32 max_jit = step_ticks > 2u ? (step_ticks >> 1) : 0u;
+                    u32 jit = humanize_tick_offset_cap(max_jit);
+                    u32 max_gate = (step_ticks > jit + 1u) ? (step_ticks - jit - 1u) : 1u;
+                    u32 n_gate = gate < max_gate ? gate : max_gate;
+                    if (jit == 0) emit_chord_note_on(p, v, out);
+                    else schedule_event(cur_tick_ + jit, p, v, 0);
+                    schedule_event(cur_tick_ + jit + n_gate, p, 0, 1);
                     if (active_chord_count_ > 1) {
                         if (params.perform == PERF_ARP_UP) {
                             if (++arp_step_ >= active_chord_count_) arp_step_ = 0;
@@ -763,14 +821,28 @@ public:
                         }
                     }
                 } else {
-                    // PULSE: rhythmic chord re-articulation
+                    // PULSE: rhythmic chord re-articulation with clock-locked micro-timing slop
                     stop_chords_only_keep_bass(out);
                     int cap = max_live_chord_voices();
-                    for (int i = 0; i < active_chord_count_ && i < cap; ++i) {
-                        int p = active_chord_pitches_[i];
-                        int v = humanize_velocity((int)last_vel_);
-                        emit_chord_note_on(p, v, out);
-                        schedule_event(cur_tick_ + gate, p, 0, 1);
+                    int n_pulse = active_chord_count_ < cap ? active_chord_count_ : cap;
+                    if (n_pulse > 0) {
+                        u32 max_jit = step_ticks > 3u ? (step_ticks >> 2) : 0u;
+                        u32 offs[LOTUS_MAX_CHORD_VOICES];
+                        u32 min_off = 0xffffffffu;
+                        for (int i = 0; i < n_pulse; ++i) {
+                            offs[i] = humanize_tick_offset_cap(max_jit);
+                            if (offs[i] < min_off) min_off = offs[i];
+                        }
+                        for (int i = 0; i < n_pulse; ++i) {
+                            u32 delay = offs[i] - min_off;
+                            u32 max_gate = (step_ticks > delay + 1u) ? (step_ticks - delay - 1u) : 1u;
+                            u32 n_gate = gate < max_gate ? gate : max_gate;
+                            int p = active_chord_pitches_[i];
+                            int v = humanize_velocity((int)last_vel_);
+                            if (delay == 0) emit_chord_note_on(p, v, out);
+                            else schedule_event(cur_tick_ + delay, p, v, 0);
+                            schedule_event(cur_tick_ + delay + n_gate, p, 0, 1);
+                        }
                     }
                 }
             }
@@ -789,6 +861,7 @@ public:
         vis.perform = params.perform;
         vis.rate_idx = params.rate_idx;
         vis.slop = params.slop;
+        vis.alt_engine = params.alt_engine;
         vis.bass_mode = params.bass_mode;
         vis.bass_slot = params.bass_slot;
         vis.lead_slot = params.lead_slot;
@@ -865,11 +938,33 @@ private:
         return clamp_i(base_vel + delta, 16, 127);
     }
 
+    u32 slop_max_ticks() const {
+        if (params.slop <= 0) return 0u;
+        // Map 5% -> 1 tick, 25% -> 6 ticks (~31 ms), 50% -> 12, 100% -> 24 (~125 ms at 120 BPM)
+        u32 m = ((u32)params.slop * 31u + 64u) >> 7;
+        return m > 0u ? m : 1u;
+    }
+
+    u32 humanize_tick_offset_cap(u32 cap_ticks) {
+        if (params.slop <= 0 || cap_ticks == 0u) return 0u;
+        u32 max_t = slop_max_ticks();
+        if (max_t > cap_ticks) max_t = cap_ticks;
+        u32 r = next_rng() & 255u;
+        return (r * (max_t + 1u)) >> 8;
+    }
+
     u32 humanize_tick_offset() {
-        if (params.slop <= 0) return 0;
-        u32 r = next_rng() & 7u;
-        int scale = params.slop >> 4; // 0..6
-        return (r * (u32)scale) >> 3;
+        return humanize_tick_offset_cap(24u);
+    }
+
+    u32 jittered_step_gap(u32 base_gap) {
+        if (params.slop <= 0) return base_gap;
+        u32 span = slop_max_ticks();
+        u32 half = span >> 1;
+        u32 r = next_rng() & 255u;
+        u32 sample = (r * (span + 1u)) >> 8;
+        int g = (int)base_gap + (int)sample - (int)half;
+        return (u32)(g < 1 ? 1 : g);
     }
 
     int any_melody_holds(u8 is_extra, u8 extra_slot, u8 pitch) const {
@@ -1012,15 +1107,18 @@ private:
         arp_step_ = 0;
         arp_dir_ = 1;
 
-        // 1. Trigger Bass Engine (Extra Sound Patch 1..8 when != live_sound, else live synth)
-        int bass_p = compute_bass_pitch(c, params.key, params.bass_mode, master_octave, bass_step_toggle_++);
-        if (bass_p >= 0) {
+        // 1. Trigger Bass Engine when Alt Engine == BASS and bass_slot is 1..8
+        if (bass_enabled()) {
+            int bass_p = compute_bass_pitch(c, params.key, params.bass_mode, master_octave);
             int bvel = clamp_i(velocity + 8, 1, 127);
             if (bass_uses_extra()) {
                 bass_is_extra_ = 1;
                 bass_extra_slot_ = clamp_i(params.bass_slot - 1, 0, 7);
                 bass_pitch_ = bass_p;
                 bass_sounding_ = 1;
+                if (any_melody_holds(1, (u8)bass_extra_slot_, (u8)bass_pitch_)) {
+                    out.push(OP_EXTRA_OFF, (u8)bass_extra_slot_, (u8)bass_pitch_, 0);
+                }
                 out.push(OP_EXTRA_ON, (u8)bass_extra_slot_, (u8)bass_pitch_, (u8)bvel);
             } else {
                 bass_is_extra_ = 0;
@@ -1038,7 +1136,7 @@ private:
         // 2. Build Chord Voicing (0=SET chord-set natural notes, or 3..8 explicit override)
         int new_pitches[LOTUS_MAX_CHORD_VOICES];
         int count = 0;
-        if (params.bass_mode != BASS_SOLO) {
+        if (!(bass_enabled() && params.bass_mode == BASS_SOLO)) {
             count = build_voicing(
                 c, params.key, voicing_pos, params.smart_lead, master_octave, params.chord_notes,
                 prev_chord_pitches_, prev_chord_count_, new_pitches
@@ -1059,11 +1157,20 @@ private:
         // 4. Articulate chord according to Perform Mode
         if (params.perform == PERF_BLOCK || params.perform == PERF_PULSE) {
             int live_cap = max_live_chord_voices();
-            for (int i = 0; i < count && i < live_cap; ++i) {
-                u32 off_t = humanize_tick_offset();
-                int v = humanize_velocity(velocity);
-                if (off_t == 0) emit_chord_note_on(new_pitches[i], v, out);
-                else schedule_event(cur_tick_ + off_t, new_pitches[i], v, 0);
+            int n_hit = count < live_cap ? count : live_cap;
+            if (n_hit > 0) {
+                u32 offs[LOTUS_MAX_CHORD_VOICES];
+                u32 min_off = 0xffffffffu;
+                for (int i = 0; i < n_hit; ++i) {
+                    offs[i] = humanize_tick_offset();
+                    if (offs[i] < min_off) min_off = offs[i];
+                }
+                for (int i = 0; i < n_hit; ++i) {
+                    u32 off_t = offs[i] - min_off;
+                    int v = humanize_velocity(velocity);
+                    if (off_t == 0) emit_chord_note_on(new_pitches[i], v, out);
+                    else schedule_event(cur_tick_ + off_t, new_pitches[i], v, 0);
+                }
             }
             if (params.perform == PERF_PULSE) {
                 next_arp_tick_ = cur_tick_ + arp_ticks;
@@ -1074,23 +1181,25 @@ private:
                 up = (strum_dir_flip_ & 1);
                 ++strum_dir_flip_;
             }
+            u32 acc_delay = 0u;
             for (int i = 0; i < count; ++i) {
                 int idx = up ? (count - 1 - i) : i;
-                u32 delay = (u32)i * strum_gap + humanize_tick_offset();
+                if (i > 0) acc_delay += jittered_step_gap(strum_gap);
                 int v = humanize_velocity(velocity);
-                if (delay == 0) emit_chord_note_on(new_pitches[idx], v, out);
-                else schedule_event(cur_tick_ + delay, new_pitches[idx], v, 0);
+                if (acc_delay == 0) emit_chord_note_on(new_pitches[idx], v, out);
+                else schedule_event(cur_tick_ + acc_delay, new_pitches[idx], v, 0);
             }
         } else if (params.perform == PERF_STRUM_UD) {
             int full_seq[12];
             int full_len = 0;
             for (int i = 0; i < count && full_len < 12; ++i) full_seq[full_len++] = new_pitches[i];
             for (int i = count - 2; i >= 0 && full_len < 12; --i) full_seq[full_len++] = new_pitches[i];
+            u32 acc_delay = 0u;
             for (int i = 0; i < full_len; ++i) {
-                u32 delay = (u32)i * strum_gap + humanize_tick_offset();
+                if (i > 0) acc_delay += jittered_step_gap(strum_gap);
                 int v = humanize_velocity(velocity - (i >= count ? (i - count + 1) * 3 : 0));
-                if (delay == 0) emit_chord_note_on(full_seq[i], v, out);
-                else schedule_event(cur_tick_ + delay, full_seq[i], v, 0);
+                if (acc_delay == 0) emit_chord_note_on(full_seq[i], v, out);
+                else schedule_event(cur_tick_ + acc_delay, full_seq[i], v, 0);
             }
         } else if (params.perform == PERF_HARP_UP || params.perform == PERF_HARP_DN || params.perform == PERF_HARP_UD) {
             // 2-octave cascading harp sweep (up, down, or Orchid-style up+down glissando)
@@ -1111,11 +1220,12 @@ private:
                     for (int i = seq_len - 2; i >= 0 && full_len < 24; --i) full_seq[full_len++] = seq_notes[i];
                 }
             }
+            u32 acc_delay = 0u;
             for (int i = 0; i < full_len; ++i) {
-                u32 delay = (u32)i * harp_gap + (humanize_tick_offset() >> 1);
+                if (i > 0) acc_delay += jittered_step_gap(harp_gap);
                 int v = humanize_velocity(velocity - i);
-                if (delay == 0) emit_chord_note_on(full_seq[i], v, out);
-                else schedule_event(cur_tick_ + delay, full_seq[i], v, 0);
+                if (acc_delay == 0) emit_chord_note_on(full_seq[i], v, out);
+                else schedule_event(cur_tick_ + acc_delay, full_seq[i], v, 0);
             }
         } else if (params.perform == PERF_ARP_UP || params.perform == PERF_ARP_DN || params.perform == PERF_ARP_UD) {
             int first_idx = (params.perform == PERF_ARP_DN && count > 1) ? (count - 1) : 0;

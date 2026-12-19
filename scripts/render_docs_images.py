@@ -196,16 +196,17 @@ int main(int argc, char** argv) {
         save_frame(out_dir, "main", vis);
     }
 
-    // 2. VOICING overlay (Orchid 4-octave mini keyboard, +1 inversion on Cmaj9)
+    // 2. VOICING overlay (4-octave mini keyboard, INV 1 on Cmaj9)
     {
         LotusEngine eng;
         eng.init_defaults();
         eng.extra_ready = 1;
         eng.params.set_idx = 4; // NEO-SOUL
         eng.params.key = 0;     // C MAJ
-        eng.params.voicing = 1; // +1 inversion
+        eng.params.voicing = VOI_INV1;
         eng.params.smart_lead = 0;
         eng.params.chord_notes = LOTUS_CHORD_NOTES_SET;
+        eng.params.alt_engine = ALT_BASS;
         eng.params.bass_mode = BASS_SLASH;
         eng.params.bass_slot = 8;
         eng.params.perform = PERF_BLOCK;
@@ -251,13 +252,13 @@ int main(int argc, char** argv) {
         save_frame(out_dir, "map", vis);
     }
 
-    // 5. FEEL tab (HARP ^v, M gap, 25% slop, Latch ON, 120 BPM)
+    // 5. FEEL tab (HARP ^v, WIDE gap, 25% slop, Latch ON, 120 BPM)
     {
         LotusEngine eng;
         eng.init_defaults();
         eng.extra_ready = 1;
         eng.params.perform = PERF_HARP_UD;
-        eng.params.rate_idx = 2; // M
+        eng.params.rate_idx = 6; // WIDE
         eng.params.slop = 25;
         eng.params.latch = 1;
         eng.tempo_x100 = 12000;
@@ -268,7 +269,7 @@ int main(int argc, char** argv) {
         save_frame(out_dir, "feel", vis);
     }
 
-    // 6. INST tab (SET chord notes, SLASH P8 bass, P2 RH SCALE, V+1 AUTO)
+    // 6. INST tab (SET chord notes, ALT B+L shared P8, SLASH, RH MAJOR, INV 1 AUTO)
     {
         LotusEngine eng;
         eng.init_defaults();
@@ -276,16 +277,58 @@ int main(int argc, char** argv) {
         eng.params.set_idx = 4; // NEO-SOUL
         eng.params.key = 0;
         eng.params.chord_notes = LOTUS_CHORD_NOTES_SET;
+        eng.params.alt_engine = ALT_BOTH;
         eng.params.bass_mode = BASS_SLASH;
         eng.params.bass_slot = 8;
         eng.params.lead_slot = 2;
         eng.params.rh_mode = RH_SCALE;
-        eng.params.voicing = 1;
+        eng.params.voicing = VOI_INV1;
         eng.params.smart_lead = 1;
         eng.snapshot_visual(vis);
         vis.active_tab = TAB_INST;
         vis.focus_kind = FOCUS_NONE;
         save_frame(out_dir, "inst", vis);
+    }
+
+    // 7. ALT ENGINE menu overlay (Enc 4 click on MAIN showing minimal centered BASS / PATCH 8)
+    {
+        LotusEngine eng;
+        eng.init_defaults();
+        eng.extra_ready = 1;
+        eng.params.alt_engine = ALT_BASS;
+        eng.params.bass_mode = BASS_SLASH;
+        eng.params.bass_slot = 8;
+        eng.snapshot_visual(vis);
+        vis.active_tab = TAB_MAIN;
+        vis.active_menu = MENU_ALT;
+        save_frame(out_dir, "alt", vis);
+    }
+
+    // 8. KEY overlay (Enc 1 Blue turn on MAIN showing Eb MAJ + 12-pip bar + MAJ/MIN pills)
+    {
+        LotusEngine eng;
+        eng.init_defaults();
+        eng.extra_ready = 1;
+        eng.params.key = 3; // Eb
+        eng.params.key_minor = 0;
+        eng.params.latch = 1;
+        eng.snapshot_visual(vis);
+        vis.active_tab = TAB_MAIN;
+        vis.focus_kind = FOCUS_KEY;
+        save_frame(out_dir, "key", vis);
+    }
+
+    // 9. PERFORM overlay (Enc 4 Red turn on MAIN showing HARP ^v + WIDE gap arc)
+    {
+        LotusEngine eng;
+        eng.init_defaults();
+        eng.extra_ready = 1;
+        eng.params.perform = PERF_HARP_UD;
+        eng.params.rate_idx = 6; // WIDE
+        eng.snapshot_visual(vis);
+        vis.active_tab = TAB_MAIN;
+        vis.focus_kind = FOCUS_PERFORM;
+        save_frame(out_dir, "perform", vis);
     }
 
     return 0;
@@ -477,7 +520,7 @@ def main():
     ])
     subprocess.check_call([bin_path, BUILD_DIR])
 
-    screens = ["main", "voicing", "set", "map", "feel", "inst"]
+    screens = ["main", "key", "set", "voicing", "perform", "alt", "map", "feel", "inst"]
     for name in screens:
         rgb_path = os.path.join(BUILD_DIR, f"{name}.rgb")
         png_path = os.path.join(IMG_DIR, f"{name}.png")

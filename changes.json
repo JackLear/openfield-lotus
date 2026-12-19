@@ -6,9 +6,10 @@
       "items": [
         "Initial release: 12 harmonic-premise chord sets (288 chords) in all 24 major and minor keys.",
         "Anchor the I/i tonic chord on C and center surrounding chords around it with full -4 to +4 master octave tracking.",
-        "Orchid-style voicing dial (-6 to +6) with AUTO voice-leading, 3-8 note override, and SET default density.",
-        "12 playstyles including BLOCK, STRUM, 2-octave HARP, ARP (up, down, up+down), PULSE, GAP/RATE, and SLOP on T3 FEEL.",
-        "Independent Bass engine and right-hand sound routing (LIVE or P1-P8) via Base 59 Extra Sounds.",
+        "Six classic chord voicings (CLOSE, INV 1, INV 2, DROP 2, WIDE, HIGH) with AUTO voice-leading and SET/3-8 chord note count.",
+        "12 playstyles including BLOCK, STRUM (v, ^, ^v, ~), 2-octave HARP (^, v, ^v), ARP (^, v, ^v), PULSE, GAP/RATE, and 96-PPQN SLOP timing variation with full-width visualizer on T3 FEEL.",
+        "Single Alt Engine (OFF, BASS, LEAD, or shared B+L) on T4 INST and minimal centered Red-click overlay (patches SAME and P1-P8) to run 2 engines max without dropouts.",
+        "Five deterministic bass modes: SLASH, ROOT, SUB (-2 oct), PEDAL (tonic drone), and SOLO.",
         "Three right-hand modes: 24-CHORD Bank B, chord-locked MELODY, and genre-matched SCALE.",
         "Four-tab 480x224 UI (1:MAIN, 2:MAP, 3:FEEL, 4:INST) with wake-on-first-detent overlays and Level 7 per-tape persistence."
       ]

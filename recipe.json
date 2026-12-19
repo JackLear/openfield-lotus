@@ -1,5 +1,5 @@
 {
-  "about": "Lotus: Orchid-inspired harmonic-premise chord sequencer for OP-1 Field. 12 curated style sets (288 chords), continuous voicing dial with auto voice-leading, 96-PPQN strum/harp/arp/slop performance modes, Base 59 Extra Sound bass engine, and per-tape Level 7 persistence.",
+  "about": "Lotus: Orchid-inspired harmonic-premise chord sequencer for OP-1 Field. 12 curated style sets (288 chords), six classic chord voicings with auto voice-leading, 96-PPQN strum/harp/arp/pulse/slop performance modes, single Alt Engine (OFF/BASS/LEAD/B+L via Base 59 Extra Sounds), and per-tape Level 7 persistence.",
   "name": "lotus",
   "version": 1,
   "interface": 1,

@@ -8,8 +8,9 @@
   const CHORD_NOTES_SET = 0;
   const CHORD_NOTES_MIN = 3;
   const CHORD_NOTES_MAX = 8;
-  const VOICING_MIN = -6;
-  const VOICING_MAX = 6;
+  const VOICING_NAMES = ["CLOSE", "INV 1", "INV 2", "DROP 2", "WIDE", "HIGH"];
+  const VOICING_SHORT = ["CLS", "I1", "I2", "DRP", "WID", "HI"];
+  const ALT_NAMES = ["OFF", "BASS", "LEAD", "B+L"];
   const OCT_MIN = -4;
   const OCT_MAX = 4;
   const PERF_NAMES = [
@@ -17,7 +18,7 @@
     "HARP ^", "HARP v", "HARP ^v", "ARP ^", "ARP v", "ARP ^v", "PULSE"
   ];
   const RH_NAMES = ["24-CHORD", "MELODY", "SCALE"];
-  const BASS_NAMES = ["OFF", "SLASH", "ROOT", "ROOT+5", "SOLO"];
+  const BASS_NAMES = ["SLASH", "ROOT", "SUB", "PEDAL", "SOLO"];
   const STRUM_GAPS = [2, 4, 6, 10, 16, 24, 36];
   const HARP_GAPS = [2, 3, 5, 8, 12, 18, 24];
   const ARP_GAPS = [6, 12, 16, 24, 32, 48, 96];
@@ -241,27 +242,49 @@
     return out;
   }
 
-  function applyOrchidVoicing(notes, vSteps) {
+  function applyClassicVoicing(notes, voicing) {
     const n = notes.slice();
     if (!n.length) return n;
-    let steps = clamp(vSteps, VOICING_MIN, VOICING_MAX);
-    while (steps > 0) {
-      let cand = n[0] + 12;
-      while (cand + 12 <= 108 && n.includes(cand)) cand += 12;
-      if (cand <= 108 && !n.includes(cand)) {
-        n[0] = cand;
-        n.sort((a, b) => a - b);
+    const v = clamp(voicing, 0, VOICING_NAMES.length - 1);
+    if (v === 0) return n;
+    if (v === 1 || v === 2) {
+      let lifts = (v === 2 && n.length >= 3) ? 2 : 1;
+      while (lifts > 0) {
+        let cand = n[0] + 12;
+        while (cand + 12 <= 108 && n.includes(cand)) cand += 12;
+        if (cand <= 108 && !n.includes(cand)) {
+          n[0] = cand;
+          n.sort((a, b) => a - b);
+        }
+        lifts--;
       }
-      steps--;
+      return n;
     }
-    while (steps < 0) {
-      let cand = n[n.length - 1] - 12;
-      while (cand - 12 >= 24 && n.includes(cand)) cand -= 12;
-      if (cand >= 24 && !n.includes(cand)) {
-        n[n.length - 1] = cand;
-        n.sort((a, b) => a - b);
+    if (v === 3) {
+      if (n.length >= 3) {
+        const cand = n[n.length - 2] - 12;
+        if (cand >= 24 && !n.includes(cand)) {
+          n[n.length - 2] = cand;
+          n.sort((a, b) => a - b);
+        }
       }
-      steps++;
+      return n;
+    }
+    if (v === 4) {
+      const orig = n.slice();
+      if (orig.length >= 3) {
+        const c1 = orig[1] + 12;
+        if (c1 <= 108 && !n.includes(c1)) n[1] = c1;
+      }
+      if (orig.length >= 5) {
+        const c3 = orig[3] + 12;
+        if (c3 <= 108 && !n.includes(c3)) n[3] = c3;
+      }
+      n.sort((a, b) => a - b);
+      return n;
+    }
+    if (v === 5 && n[n.length - 1] + 12 <= 108) {
+      return n.map((p) => p + 12);
     }
     return n;
   }
@@ -298,10 +321,12 @@
       }
     }
     base = sortAndDedupe(base, cap);
-    base = sortAndDedupe(applyOrchidVoicing(base, vPos), cap);
+    const vIdx = clamp(vPos, 0, VOICING_NAMES.length - 1);
+    base = sortAndDedupe(applyClassicVoicing(base, vIdx), cap);
     if (!smartLead || !prev.length) return base;
 
-    const targetCenter = tonic + 4 + clamp(vPos, VOICING_MIN, VOICING_MAX) * 3;
+    const VOI_CENTER_OFF = [4, 7, 10, 2, 9, 16];
+    const targetCenter = tonic + VOI_CENTER_OFF[vIdx];
     const loHard = clamp(targetCenter - 24, 24, 96);
     const hiHard = clamp(targetCenter + 24, 36, 108);
     let best = base;
@@ -320,12 +345,18 @@
     return best;
   }
 
-  function computeBass(chord, key, bassMode, octBias, toggle) {
-    if (bassMode === 0) return -1;
-    let pcRel = (bassMode === 1 || bassMode === 4) ? chord.bass : chord.root;
-    if (bassMode === 3 && (toggle & 1)) pcRel = mod12(pcRel + 7);
+  function computeBass(chord, key, bassMode, octBias) {
     const tonic = tonicRootMidi(key, octBias);
-    let p = tonic + signedRelRoot(pcRel) - 12;
+    let p = tonic - 12;
+    if (bassMode === 3) {
+      p = tonic - 12; // PEDAL: steady Song-Key tonic
+    } else if (bassMode === 1) {
+      p = tonic + signedRelRoot(chord.root) - 12; // ROOT
+    } else if (bassMode === 2) {
+      p = tonic + signedRelRoot(chord.bass) - 24; // SUB (-2 octaves)
+    } else {
+      p = tonic + signedRelRoot(chord.bass) - 12; // SLASH / SOLO
+    }
     while (p < 24) p += 12;
     while (p > 96) p -= 12;
     return p;
@@ -607,16 +638,17 @@
     rateIdx: 2, // M / 1/16T
     slop: 25,
     savedSlop: 55,
-    bassMode: 1, // SLASH
-    savedBassMode: 1,
-    bassSlot: 8, // 1..8
-    leadSlot: 2, // 0=LIVE synth, 1..8=Synth Patch 1..8 for right-hand sound
+    altEngine: 1, // 0=OFF, 1=BASS, 2=LEAD
+    savedAltEngine: 1,
+    bassMode: 0, // SLASH
+    bassSlot: 8, // 0=OFF, 1..8
+    leadSlot: 2, // 0=OFF (live synth), 1..8
     liveSound: 0, // 0..7 => Patch 1..8 active synth
     rhMode: 0,
     latch: 0,
     masterOctave: 0,
     activeTab: 0,
-    activeMenu: 0, // 0=NONE, 1=LEAD, 2=BASS
+    activeMenu: 0, // 0=NONE, 1=ALT
     focusKind: 0,
     focusUntil: 0,
 
@@ -645,23 +677,32 @@
     knobAngles: [0, 0, 0, 0]
   };
 
+  function leadSlotForEngine() {
+    return state.altEngine === 3 ? state.bassSlot : state.leadSlot;
+  }
+
+  function bassEnabled() {
+    return state.altEngine === 1 || state.altEngine === 3;
+  }
+
   function bassUsesExtra() {
-    return state.bassMode !== 0 && (state.bassSlot - 1) !== state.liveSound;
+    return bassEnabled() && state.bassSlot > 0 && (state.bassSlot - 1) !== state.liveSound;
   }
 
   function leadUsesExtra() {
-    return state.leadSlot > 0 && (state.leadSlot - 1) !== state.liveSound;
+    const ls = leadSlotForEngine();
+    return (state.altEngine === 2 || state.altEngine === 3) && ls > 0 && (ls - 1) !== state.liveSound;
   }
 
   function maxLiveChordVoices() {
-    if (state.bassMode === 4) return 0;
+    if (bassEnabled() && state.bassMode === 4) return 0;
     let cap = 6;
-    if (state.bassMode !== 0 && !bassUsesExtra()) cap--;
+    if (bassEnabled() && !bassUsesExtra()) cap--;
     return Math.max(1, cap);
   }
 
   function maxChordVoices() {
-    if (state.bassMode === 4) return 0;
+    if (bassEnabled() && state.bassMode === 4) return 0;
     if (state.chordNotes <= 0) return CHORD_NOTES_SET;
     return clamp(state.chordNotes, CHORD_NOTES_MIN, CHORD_NOTES_MAX);
   }
@@ -750,9 +791,24 @@
     return clamp(Math.round(v + swing), 18, 127);
   }
 
-  function humanizeTicks() {
+  function slopMaxTicks() {
     if (state.slop <= 0) return 0;
-    return Math.floor(Math.random() * (state.slop / 16));
+    const m = (state.slop * 31 + 64) >> 7;
+    return m > 0 ? m : 1;
+  }
+
+  function humanizeTicks(capTicks = 24) {
+    if (state.slop <= 0 || capTicks <= 0) return 0;
+    const maxT = Math.min(slopMaxTicks(), capTicks);
+    return Math.floor(Math.random() * (maxT + 1));
+  }
+
+  function jitteredStepGap(baseGap) {
+    if (state.slop <= 0) return baseGap;
+    const span = slopMaxTicks();
+    const half = span >> 1;
+    const sample = Math.floor(Math.random() * (span + 1));
+    return Math.max(1, baseGap + sample - half);
   }
 
   function triggerChord(chordIdx, velocity, voicingPos) {
@@ -768,14 +824,17 @@
     state.arpStep = 0;
     state.arpDir = 1;
 
-    const bassP = computeBass(chord, state.key, state.bassMode, state.masterOctave, state.bassToggle++);
-    if (bassP >= 0) {
+    if (bassEnabled()) {
+      const bassP = computeBass(chord, state.key, state.bassMode, state.masterOctave);
       const bvel = clamp(velocity + 8, 1, 127);
       state.bassPitch = bassP;
       state.bassActive = true;
       if (bassUsesExtra()) {
         state.bassIsExtra = true;
         state.bassExtraSlot = clamp(state.bassSlot - 1, 0, 7);
+        if (anyMelodyHolds(true, state.bassExtraSlot, bassP)) {
+          synth.extraOff(state.bassExtraSlot, bassP);
+        }
         synth.extraOn(state.bassExtraSlot, bassP, bvel);
       } else {
         state.bassIsExtra = false;
@@ -784,7 +843,7 @@
       }
     }
 
-    const notes = state.bassMode !== 4
+    const notes = !(bassEnabled() && state.bassMode === 4)
       ? buildVoicing(chord, state.key, voicingPos, state.smartLead, state.masterOctave, state.chordNotes, state.prevPitches)
       : [];
     state.activePitches = notes;
@@ -797,8 +856,11 @@
     const harpGap = HARP_GAPS[state.rateIdx];
     if (state.perform === 0 || state.perform === 11) {
       const liveCap = maxLiveChordVoices();
-      notes.slice(0, liveCap).forEach((p) => {
-        const d = humanizeTicks();
+      const slice = notes.slice(0, liveCap);
+      const offs = slice.map(() => humanizeTicks());
+      const minOff = offs.length ? Math.min(...offs) : 0;
+      slice.forEach((p, i) => {
+        const d = offs[i] - minOff;
         const v = humanizeVel(velocity);
         if (d === 0) emitChordNoteOn(p, v);
         else state.queue.push({ due: state.tick + d, pitch: p, vel: v, off: false });
@@ -807,22 +869,24 @@
     } else if (state.perform === 1 || state.perform === 2 || state.perform === 4) {
       let up = state.perform === 2;
       if (state.perform === 4) { up = (state.strumFlip++ & 1) === 1; }
+      let accDelay = 0;
       notes.forEach((_, i) => {
         const p = notes[up ? notes.length - 1 - i : i];
-        const d = i * strumGap + humanizeTicks();
+        if (i > 0) accDelay += jitteredStepGap(strumGap);
         const v = humanizeVel(velocity);
-        if (d === 0) emitChordNoteOn(p, v);
-        else state.queue.push({ due: state.tick + d, pitch: p, vel: v, off: false });
+        if (accDelay === 0) emitChordNoteOn(p, v);
+        else state.queue.push({ due: state.tick + accDelay, pitch: p, vel: v, off: false });
       });
     } else if (state.perform === 3) {
       // STRUM ^v: ascending + descending double-strum without repeating apex note
       const fullSeq = notes.slice();
       for (let i = notes.length - 2; i >= 0; i--) fullSeq.push(notes[i]);
+      let accDelay = 0;
       fullSeq.forEach((p, i) => {
-        const d = i * strumGap + humanizeTicks();
+        if (i > 0) accDelay += jitteredStepGap(strumGap);
         const v = humanizeVel(velocity - (i >= notes.length ? (i - notes.length + 1) * 3 : 0));
-        if (d === 0) emitChordNoteOn(p, v);
-        else state.queue.push({ due: state.tick + d, pitch: p, vel: v, off: false });
+        if (accDelay === 0) emitChordNoteOn(p, v);
+        else state.queue.push({ due: state.tick + accDelay, pitch: p, vel: v, off: false });
       });
     } else if (state.perform >= 5 && state.perform <= 7) {
       const seq = notes.concat(notes.map((p) => p + 12).filter((p) => p <= 104));
@@ -835,11 +899,12 @@
           for (let i = seq.length - 2; i >= 0; i--) fullSeq.push(seq[i]);
         }
       }
+      let accDelay = 0;
       fullSeq.forEach((p, i) => {
-        const d = i * harpGap + (humanizeTicks() >> 1);
+        if (i > 0) accDelay += jitteredStepGap(harpGap);
         const v = humanizeVel(velocity - i);
-        if (d === 0) emitChordNoteOn(p, v);
-        else state.queue.push({ due: state.tick + d, pitch: p, vel: v, off: false });
+        if (accDelay === 0) emitChordNoteOn(p, v);
+        else state.queue.push({ due: state.tick + accDelay, pitch: p, vel: v, off: false });
       });
     } else if (state.perform >= 8 && state.perform <= 10) {
       const firstIdx = (state.perform === 9 && notes.length > 1) ? (notes.length - 1) : 0;
@@ -875,7 +940,10 @@
         mel = computeMelody(ref, state.key, state.keyMinor, keyIdx - 12, state.masterOctave);
       }
       const useExtra = leadUsesExtra();
-      const slot = clamp(state.leadSlot - 1, 0, 7);
+      const slot = clamp(leadSlotForEngine() - 1, 0, 7);
+      if (useExtra && (bassHolds(true, slot, mel) || anyMelodyHolds(true, slot, mel))) {
+        synth.extraOff(slot, mel);
+      }
       state.heldKeys.set(keyIdx, { type: "mel", pitch: mel, isExtra: useExtra, extraSlot: slot });
       state.lastMelodyPitch = mel;
       if (useExtra) {
@@ -956,8 +1024,14 @@
             const cnt = state.activePitches.length;
             if (state.arpStep < 0 || state.arpStep >= cnt) state.arpStep = 0;
             const p = state.activePitches[state.arpStep];
-            emitChordNoteOn(p, humanizeVel(100));
-            state.queue.push({ due: state.tick + gate, pitch: p, vel: 0, off: true });
+            const maxJit = stepTicks > 2 ? (stepTicks >> 1) : 0;
+            const jit = humanizeTicks(maxJit);
+            const maxGate = stepTicks > jit + 1 ? (stepTicks - jit - 1) : 1;
+            const nGate = Math.min(gate, maxGate);
+            const v = humanizeVel(100);
+            if (jit === 0) emitChordNoteOn(p, v);
+            else state.queue.push({ due: state.tick + jit, pitch: p, vel: v, off: false });
+            state.queue.push({ due: state.tick + jit + nGate, pitch: p, vel: 0, off: true });
             if (cnt > 1) {
               if (state.perform === 8) {
                 state.arpStep = (state.arpStep + 1) % cnt;
@@ -976,10 +1050,20 @@
             }
           } else {
             stopChordVoicesOnly();
-            for (const p of state.activePitches) {
-              emitChordNoteOn(p, humanizeVel(100));
-              state.queue.push({ due: state.tick + gate, pitch: p, vel: 0, off: true });
-            }
+            const liveCap = maxLiveChordVoices();
+            const slice = state.activePitches.slice(0, liveCap);
+            const maxJit = stepTicks > 3 ? (stepTicks >> 2) : 0;
+            const offs = slice.map(() => humanizeTicks(maxJit));
+            const minOff = offs.length ? Math.min(...offs) : 0;
+            slice.forEach((p, i) => {
+              const d = offs[i] - minOff;
+              const maxGate = stepTicks > d + 1 ? (stepTicks - d - 1) : 1;
+              const nGate = Math.min(gate, maxGate);
+              const v = humanizeVel(100);
+              if (d === 0) emitChordNoteOn(p, v);
+              else state.queue.push({ due: state.tick + d, pitch: p, vel: v, off: false });
+              state.queue.push({ due: state.tick + d + nGate, pitch: p, vel: 0, off: true });
+            });
           }
         }
       }
@@ -1081,14 +1165,19 @@
     const baseY = 152;
     const names = useSharps(state.key) ? SHARP_NAMES : NOTE_NAMES;
     box(110, baseY + 8, 260, 1, COL.DIVIDER);
-    if (state.bassMode !== 0 && state.bassSlot > 0) {
+    if (state.altEngine === 1 || state.altEngine === 3) {
       const bc = state.bassActive ? COL.RED_HI : COL.DIVIDER;
       const bw = state.bassActive ? 84 : 32;
       box(cx - (bw >> 1), baseY + 12, bw, 3, bc);
     }
 
-    const spreadMag = clamp(Math.abs(state.voicing), 0, 6);
-    const spreadX = 42 + spreadMag * 6;
+    const VOI_SPREAD_X = [42, 46, 50, 58, 64, 52];
+    const VOI_Y_OFF = [0, -3, -6, 2, -4, -10];
+    const VOI_BULGE = [26, 28, 30, 32, 34, 28];
+    const vIdx = clamp(state.voicing, 0, VOICING_NAMES.length - 1);
+    const spreadX = VOI_SPREAD_X[vIdx];
+    const yOff = VOI_Y_OFF[vIdx];
+    const bulge = VOI_BULGE[vIdx];
     const ANGLE_X = [-2, -1, 0, 1, 2];
     const BASE_TIP_Y = [102, 82, 66, 82, 102];
     const NOTE_MAP = [
@@ -1104,10 +1193,9 @@
 
     for (let i = 0; i < 5; i++) {
       const tipX = cx + ANGLE_X[i] * spreadX;
-      const tipY = clamp(BASE_TIP_Y[i] - state.voicing * 2, 54, 116);
+      const tipY = clamp(BASE_TIP_Y[i] + yOff, 54, 116);
       const midX = (cx + tipX) >> 1;
       const midY = (baseY + tipY) >> 1;
-      const bulge = 26 + (spreadMag << 1);
 
       let noteIdx = (state.hasChord && nActive > 0) ? NOTE_MAP[mapRow][i] : -1;
       if (nActive > 5 && noteIdx >= 0) {
@@ -1138,7 +1226,7 @@
   function currentPreviewNotes() {
     if (state.hasChord && state.activePitches.length) return state.activePitches;
     const rc = resolveChord(SETS[state.setIdx], state.lastChordIdx, state.keyMinor);
-    const targetNotes = state.bassMode === 4 ? 6 : state.chordNotes;
+    const targetNotes = (bassEnabled() && state.bassMode === 4) ? 6 : state.chordNotes;
     return buildVoicing(rc, state.key, state.voicing, 0, state.masterOctave, targetNotes, []);
   }
 
@@ -1199,7 +1287,7 @@
     if (state.focusKind === 3) {
       box(160, 10, 160, 3, COL.GREY_HI);
       text(18, 22, "VOICING", COL.GREY_HI, 2);
-      const vLabel = state.voicing === 0 ? "ROOT" : `${state.voicing > 0 ? "+" : ""}${state.voicing}`;
+      const vLabel = VOICING_NAMES[clamp(state.voicing, 0, VOICING_NAMES.length - 1)];
       text(textCenterX(vLabel, 3), 20, vLabel, COL.WHITE, 3);
       text(462 - cname.length * 12, 22, cname, COL.GREY_HI, 2);
 
@@ -1215,7 +1303,7 @@
       const WHITE_IN_OCT = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
       const IS_BLACK_PC = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
       const lowestP = pNotes.length ? pNotes[0] : -1;
-      const bassP = (state.bassMode !== 0 && state.bassSlot > 0 && state.bassActive && state.bassPitch > 0) ? state.bassPitch : -1;
+      const bassP = ((state.altEngine === 1 || state.altEngine === 3) && state.bassActive && state.bassPitch > 0) ? state.bassPitch : -1;
 
       let spanLo = 999, spanHi = -1;
       for (const n of pNotes) {
@@ -1264,7 +1352,7 @@
       text(textCenterX(noteList, 2), 152, noteList, COL.WHITE, 2);
 
       const notesLbl = state.chordNotes <= 0 ? "SET" : String(state.chordNotes);
-      const sub = `NOTES:${notesLbl}   ${state.smartLead ? "AUTO LEAD" : "DIAL MODE"}`;
+      const sub = `NOTES:${notesLbl}   ${state.smartLead ? "AUTO LEAD" : "FIXED"}`;
       text(textCenterX(sub, 2), 192, sub, COL.GREY_HI, 2);
       return;
     }
@@ -1299,36 +1387,60 @@
       return;
     }
 
-    if (state.focusKind === 6) {
-      box(160, 10, 160, 3, COL.GREY_HI);
-      text(textCenterX("RH SOUND", 2), 18, "RH SOUND", COL.GREY_HI, 2);
-      const modeLbl = state.rhMode === 2 ? SCALE_NAMES[scaleIdForSet(state.setIdx, state.keyMinor)] : RH_NAMES[state.rhMode];
-      const slotLbl = state.leadSlot === 0 ? "LIVE" : `P${state.leadSlot}`;
-      const rTitle = `${slotLbl}  ${modeLbl}`;
-      text(textCenterX(rTitle, 3), 46, rTitle, COL.WHITE, 3);
-      drawPatchStrip(98, state.leadSlot, COL.GREY_FILL, "LIVE");
-      RH_NAMES.forEach((lbl, i) => {
-        const ox = 24 + i * 148;
-        const sel = state.rhMode === i;
-        borderBox(ox, 168, 136, 28, sel ? COL.GREY_FILL : COL.PANEL, sel ? COL.WHITE : COL.DIVIDER);
-        text(ox + ((136 - lbl.length * 12) >> 1), 174, lbl, sel ? COL.WHITE : COL.DIM, 2);
-      });
-      return;
+    // FOCUS_ALT: Minimal centered overlay matching sibling encoder menus
+    const alt = clamp(state.altEngine, 0, ALT_NAMES.length - 1);
+    const altSlot = (alt === 1 || alt === 3) ? state.bassSlot : (alt === 2 ? state.leadSlot : 0);
+    const sh = Boolean(state.shift);
+    const ALT_TITLES = ["ALT OFF", "BASS", "LEAD", "BASS + LEAD"];
+    const SLOT_LABELS = ["S", "1", "2", "3", "4", "5", "6", "7", "8"];
+
+    box(160, 10, 160, 3, COL.RED_HI);
+    text(textCenterX(ALT_TITLES[alt], 2), 20, ALT_TITLES[alt], COL.RED_HI, 2);
+
+    let hero = "OFF";
+    let heroCol = COL.DIM;
+    if (alt !== 0) {
+      heroCol = COL.WHITE;
+      hero = altSlot === 0 ? "SAME" : `PATCH ${altSlot}`;
+    }
+    text(textCenterX(hero, 4), 48, hero, heroCol, 4);
+
+    for (let i = 0; i < 9; i++) {
+      const sx = 66 + i * 40;
+      const isSel = alt !== 0 && altSlot === i;
+      const isLive = i > 0 && (i - 1) === state.liveSound;
+      const lblCol = isSel ? COL.WHITE : (isLive ? COL.BLUE_HI : COL.DIM);
+      text(sx + 9, 108, SLOT_LABELS[i], lblCol, 2);
+      if (isSel) {
+        box(sx, 130, 28, 8, (i === 0 || isLive) ? COL.BLUE_HI : COL.RED_HI);
+      } else {
+        box(sx, 134, 28, 4, COL.DIVIDER);
+      }
+      if (isLive) {
+        box(sx + 8, 144, 12, 2, alt === 0 ? COL.BLUE : COL.BLUE_HI);
+      }
     }
 
-    // FOCUS_BASS (Bass Menu)
-    box(160, 10, 160, 3, COL.RED_HI);
-    text(textCenterX("BASS MENU", 2), 18, "BASS MENU", COL.RED_HI, 2);
-    const bTitle = state.bassMode === 0 ? "BASS OFF" : `P${state.bassSlot} ${BASS_NAMES[state.bassMode]}`;
-    text(textCenterX(bTitle, 3), 46, bTitle, COL.WHITE, 3);
-    drawPatchStrip(98, state.bassMode === 0 ? 0 : state.bassSlot, COL.RED, "OFF");
-    const BASS_OPTS = ["SLASH", "ROOT", "R+5", "SOLO"];
-    BASS_OPTS.forEach((lbl, i) => {
-      const ox = 24 + i * 110;
-      const sel = state.bassMode === (i + 1);
-      borderBox(ox, 168, 102, 28, sel ? COL.RED : COL.PANEL, sel ? COL.WHITE : COL.DIVIDER);
-      text(ox + ((102 - lbl.length * 12) >> 1), 174, lbl, sel ? COL.WHITE : COL.DIM, 2);
-    });
+    let bot = "ALT:OFF";
+    if (alt === 1) bot = `MODE:${BASS_NAMES[state.bassMode]}  ALT:BASS`;
+    else if (alt === 3) bot = `MODE:${BASS_NAMES[state.bassMode]}  ALT:B+L`;
+    else if (alt === 2) {
+      const rhLbl = state.rhMode === 2 ? SCALE_NAMES[scaleIdForSet(state.setIdx, state.keyMinor)] : RH_NAMES[state.rhMode];
+      bot = `RH:${rhLbl}  ALT:LEAD`;
+    }
+
+    const pillW = 66;
+    const tw = bot.length * 12 - 2;
+    const gx = (480 - (pillW + 12 + tw)) >> 1;
+    if (sh) {
+      box(gx, 182, pillW, 20, COL.WHITE);
+      text(gx + 4, 185, "SHIFT", COL.BG, 2);
+      text(gx + pillW + 12, 185, bot, COL.WHITE, 2);
+    } else {
+      borderBox(gx, 182, pillW, 20, COL.BG, COL.RED_HI);
+      text(gx + 4, 185, "SHIFT", COL.RED_HI, 2);
+      text(gx + pillW + 12, 185, bot, COL.RED_HI, 2);
+    }
   }
 
   function drawTabFooter(activeTab) {
@@ -1353,11 +1465,6 @@
     }
 
     if (state.activeTab === 0 && state.activeMenu === 1) {
-      const saved = state.focusKind;
-      state.focusKind = 6;
-      drawFocusOverlay(names, set, activeChord, cname);
-      state.focusKind = saved;
-    } else if (state.activeTab === 0 && state.activeMenu === 2) {
       const saved = state.focusKind;
       state.focusKind = 5;
       drawFocusOverlay(names, set, activeChord, cname);
@@ -1399,8 +1506,7 @@
       const bankOff = (state.lastBank && state.rhMode === 0) ? 12 : 0;
       text(10, 6, `${names[state.key]}${state.keyMinor ? "m" : " "}`, COL.BLUE_HI, 2);
       text(64, 6, set.name, COL.OCHRE_HI, 2);
-      const voiHdr = `V${state.voicing > 0 ? "+" + state.voicing : state.voicing}`;
-      text(224, 6, voiHdr, COL.GREY_HI, 2);
+      text(224, 6, VOICING_SHORT[clamp(state.voicing, 0, VOICING_NAMES.length - 1)], COL.GREY_HI, 2);
       text(274, 6, bankOff ? "B:B" : "B:A", COL.OCHRE_HI, 2);
       const pName = PERF_NAMES[state.perform];
       text(470 - pName.length * 12, 6, pName, COL.RED_HI, 2);
@@ -1434,27 +1540,165 @@
       text(12, 8, "FEEL", COL.WHITE, 2);
       text(466 - PERF_NAMES[state.perform].length * 12, 8, PERF_NAMES[state.perform], COL.BLUE_HI, 2);
       box(12, 28, 456, 1, COL.DIVIDER);
+      const GAP_FRAC = [16, 28, 42, 60, 82, 104, 128];
+      const SLOP_OFF = [0, 5, 2, 7, 3, 6];
+      const STRUM_MAX_STEP = [0, 0, 216, 108, 72, 54, 43];
+      const STRUM_BAR_W = [0, 256, 40, 40, 40, 40, 41];
+      const UD_MAX_STEP = [0, 0, 114, 57, 38, 29, 24];
+      const UD_BAR_W = [0, 256, 28, 28, 28, 24, 16];
+      const HARP1_MAX_STEP = [0, 228, 76, 46, 33, 26, 22];
+      const HARP1_BAR_W = [0, 28, 28, 26, 25, 22, 14];
+      const HARPUD_MAX_STEP = [0, 114, 38, 24, 17, 13, 11];
+      const HARPUD_BAR_W = [0, 28, 28, 16, 18, 22, 14];
+      const ARP1_MAX_STEP = [0, 76, 228, 114, 76, 57, 46];
+      const ARP1_BAR_W = [0, 28, 28, 28, 28, 28, 26];
+
+      const drawFeelBar = (sx, y, w, h, col) => {
+        if (sx < 14) { w -= (14 - sx); sx = 14; }
+        if (sx >= 270 || w <= 0) return;
+        if (sx + w > 270) w = 270 - sx;
+        box(sx, y, w, h, col);
+      };
+      const drawFeelSlop = (sx, ry) => {
+        if (state.slop <= 0) return;
+        drawFeelBar(sx - 2, ry + 3, (state.slop >> 3) + 2, 4, COL.GREY_HI);
+      };
+
       const rows = Math.max(1, Math.min(6, state.activePitches.length || 4));
       const isArp = state.perform === 8 || state.perform === 9 || state.perform === 10;
-      const isUd = state.perform === 3 || state.perform === 7 || state.perform === 10;
-      const stepPx = 8 + (state.rateIdx << 2);
-      const udStepPx = 6 + (state.rateIdx << 1);
+      const rIdx = clamp(state.rateIdx, 0, RATE_LABELS.length - 1);
+      const frac = GAP_FRAC[rIdx];
+
       for (let i = 0; i < rows; i++) {
         const ry = 46 + i * 24;
         box(14, ry + 5, 256, 1, COL.DIVIDER);
-        let sx = 18;
-        if (state.perform === 1 || state.perform === 4 || state.perform === 5 || state.perform === 8) sx += i * stepPx;
-        else if (state.perform === 2 || state.perform === 6 || state.perform === 9) sx += (rows - 1 - i) * stepPx;
-        else if (isUd) sx += i * udStepPx;
-        sx = Math.min(258, sx);
-        const bw = Math.min(270 - sx, (isArp || state.perform === 11) ? 26 : (isUd ? 30 : 66));
-        const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
-        box(sx, ry, bw, 10, col);
-        if (isUd && i < rows - 1) {
-          const rx = 18 + ((rows * 2 - 2 - i) * udStepPx);
-          if (rx < 266) box(rx, ry, Math.min(270 - rx, isArp ? 26 : 30), 10, col);
+      }
+
+      if (state.perform === 0) { // BLOCK
+        for (let i = 0; i < rows; i++) {
+          const ry = 46 + i * 24;
+          const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
+          const sx = 14 + (state.slop > 0 ? ((SLOP_OFF[i] * state.slop) >> 5) : 0);
+          drawFeelBar(sx, ry, 270 - sx, 10, col);
+          if (state.slop > 0) drawFeelBar(sx, ry + 3, (state.slop >> 3) + 2, 4, COL.GREY_HI);
         }
-        if (state.slop > 0) box(sx - 2, ry + 3, (state.slop >> 3) + 2, 4, COL.GREY_HI);
+      } else if (state.perform === 1 || state.perform === 2 || state.perform === 4) { // STRUM v / ^ / ~
+        let step = rows > 1 ? ((STRUM_MAX_STEP[rows] * frac) >> 7) : 0;
+        if (rows > 1 && step < 4) step = 4;
+        const bw = STRUM_BAR_W[rows];
+        for (let i = 0; i < rows; i++) {
+          const ry = 46 + i * 24;
+          const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
+          if (state.perform === 4) drawFeelBar(14 + (rows - 1 - i) * step, ry + 3, bw, 4, COL.BLUE);
+          const s = state.perform === 2 ? (rows - 1 - i) : i;
+          const sx = 14 + s * step;
+          drawFeelBar(sx, ry, bw, 10, col);
+          drawFeelSlop(sx, ry);
+        }
+      } else if (state.perform === 3) { // STRUM ^v
+        let step = rows > 1 ? ((UD_MAX_STEP[rows] * frac) >> 7) : 0;
+        if (rows > 1 && step < 4) step = 4;
+        const bw = rows > 1 ? clamp((step << 1) - 2, 5, UD_BAR_W[rows]) : 256;
+        for (let i = 0; i < rows; i++) {
+          const ry = 46 + i * 24;
+          const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
+          const sx = 14 + i * step;
+          drawFeelBar(sx, ry, bw, 10, col);
+          if (i < rows - 1) drawFeelBar(14 + (rows * 2 - 2 - i) * step, ry, bw, 10, col);
+          drawFeelSlop(sx, ry);
+        }
+      } else if (state.perform === 5 || state.perform === 6) { // HARP ^ / v
+        let step = (HARP1_MAX_STEP[rows] * frac) >> 7;
+        if (step < 3) step = 3;
+        const bw = clamp(rows * step - 2, 5, HARP1_BAR_W[rows]);
+        const totalHits = rows << 1;
+        for (let s = 0; s < totalHits; s++) {
+          const m = state.perform === 6 ? (totalHits - 1 - s) : s;
+          const oct2 = m >= rows;
+          const row = oct2 ? (m - rows) : m;
+          const ry = 46 + row * 24;
+          const sx = 14 + s * step;
+          const col = state.sparkAge[row] < 6 ? COL.WHITE : COL.BLUE_HI;
+          if (oct2) drawFeelBar(sx, ry + 2, bw, 6, COL.BLUE);
+          else { drawFeelBar(sx, ry, bw, 10, col); drawFeelSlop(sx, ry); }
+        }
+      } else if (state.perform === 7) { // HARP ^v
+        let step = (HARPUD_MAX_STEP[rows] * frac) >> 7;
+        if (step < 2) step = 2;
+        const bw = clamp((step << 1) - 1, 3, HARPUD_BAR_W[rows]);
+        const seqLen = rows << 1;
+        const totalHits = (rows << 2) - 1;
+        for (let s = 0; s < totalHits; s++) {
+          const m = s < seqLen ? s : (totalHits - 1 - s);
+          const oct2 = m >= rows;
+          const row = oct2 ? (m - rows) : m;
+          const ry = 46 + row * 24;
+          const sx = 14 + s * step;
+          const col = state.sparkAge[row] < 6 ? COL.WHITE : COL.BLUE_HI;
+          if (oct2) drawFeelBar(sx, ry + 2, bw, 6, COL.BLUE);
+          else { drawFeelBar(sx, ry, bw, 10, col); if (s < rows) drawFeelSlop(sx, ry); }
+        }
+      } else if (state.perform === 8 || state.perform === 9) { // ARP ^ / v
+        let step = (ARP1_MAX_STEP[rows] * frac) >> 7;
+        if (step < 4) step = 4;
+        const bw = clamp(step - (step >> 3), 6, ARP1_BAR_W[rows]);
+        if (rows === 1) {
+          const col = state.sparkAge[0] < 6 ? COL.WHITE : COL.BLUE_HI;
+          for (let k = 0; k < 4; k++) {
+            const sx = 14 + k * step;
+            drawFeelBar(sx, 46, bw, 10, col);
+            if (k === 0) drawFeelSlop(sx, 46);
+          }
+        } else {
+          for (let i = 0; i < rows; i++) {
+            const ry = 46 + i * 24;
+            const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
+            const s = state.perform === 9 ? (rows - 1 - i) : i;
+            const sx = 14 + s * step;
+            drawFeelBar(sx, ry, bw, 10, col);
+            drawFeelSlop(sx, ry);
+          }
+        }
+      } else if (state.perform === 10) { // ARP ^v
+        if (rows === 1) {
+          let step = (76 * frac) >> 7;
+          if (step < 4) step = 4;
+          const bw = clamp(step - (step >> 3), 6, 28);
+          const col = state.sparkAge[0] < 6 ? COL.WHITE : COL.BLUE_HI;
+          for (let k = 0; k < 4; k++) {
+            const sx = 14 + k * step;
+            drawFeelBar(sx, 46, bw, 10, col);
+            if (k === 0) drawFeelSlop(sx, 46);
+          }
+        } else {
+          let step = (UD_MAX_STEP[rows] * frac) >> 7;
+          if (step < 4) step = 4;
+          const bw = clamp(step - (step >> 3), 6, UD_BAR_W[rows]);
+          for (let i = 0; i < rows; i++) {
+            const ry = 46 + i * 24;
+            const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
+            const sx = 14 + i * step;
+            drawFeelBar(sx, ry, bw, 10, col);
+            if (i < rows - 1) drawFeelBar(14 + (rows * 2 - 2 - i) * step, ry, bw, 10, col);
+            drawFeelSlop(sx, ry);
+          }
+        }
+      } else { // PULSE
+        let step = (76 * frac) >> 7;
+        if (step < 6) step = 6;
+        const bw = clamp(step - (step >> 2), 6, 28);
+        for (let i = 0; i < rows; i++) {
+          const ry = 46 + i * 24;
+          const col = state.sparkAge[i] < 6 ? COL.WHITE : COL.BLUE_HI;
+          for (let k = 0; k < 4; k++) {
+            let offIdx = i + k;
+            if (offIdx >= 6) offIdx -= 6;
+            const ox = state.slop > 0 ? ((SLOP_OFF[offIdx] * state.slop) >> 6) : 0;
+            const sx = 14 + k * step + ox;
+            drawFeelBar(sx, ry, bw, 10, col);
+            if (k === 0) drawFeelSlop(sx, ry);
+          }
+        }
       }
       box(286, 38, 1, 152, COL.DIVIDER);
       text(300, 40, (isArp || state.perform === 11) ? ("RATE " + RATE_LABELS[state.rateIdx]) : ("GAP " + GAP_LABELS[state.rateIdx]), COL.OCHRE_HI, 2);
@@ -1468,35 +1712,112 @@
       text(300, 170, "CLK INT", COL.DIM, 2);
       drawTabFooter(2);
     } else {
-      text(14, 6, "INST", COL.WHITE, 2);
-      text(148, 6, `CHORD:P${state.liveSound + 1}`, COL.BLUE_HI, 2);
-      const voiStr = `VOI ${state.voicing === 0 ? "0" : (state.voicing > 0 ? "+" + state.voicing : state.voicing)} ${state.smartLead ? "AUTO" : "DIAL"}`;
-      text(466 - voiStr.length * 12, 6, voiStr, COL.RED_HI, 2);
-      box(14, 24, 452, 1, COL.DIVIDER);
+      const cardCenterX = (cx, cw, str, scale) => {
+        const w = str.length ? (6 * str.length - 1) * scale : 0;
+        return cx + ((cw - w) >> 1);
+      };
+      text(12, 6, "INST", COL.WHITE, 2);
+      const alt = clamp(state.altEngine, 0, ALT_NAMES.length - 1);
+      const altSlot = (alt === 1 || alt === 3) ? state.bassSlot : (alt === 2 ? state.leadSlot : 0);
+      const routeStr = alt === 0
+        ? `CHORD:P${state.liveSound + 1}`
+        : `P${state.liveSound + 1} + ${ALT_NAMES[alt]}:${altSlot === 0 ? "SAME" : "P" + altSlot}`;
+      text(468 - routeStr.length * 12, 6, routeStr, alt === 0 ? COL.DIM : COL.WHITE, 2);
+      box(12, 26, 456, 1, COL.DIVIDER);
 
-      text(14, 34, "NOTES", COL.BLUE_HI, 2);
-      const setSel = state.chordNotes <= 0;
-      borderBox(84, 29, 52, 24, setSel ? COL.BLUE : COL.PANEL, setSel ? COL.WHITE : COL.DIVIDER);
-      text(92, 34, "SET", setSel ? COL.WHITE : COL.DIM, 2);
-      for (let n = CHORD_NOTES_MIN; n <= CHORD_NOTES_MAX; n++) {
-        const bx = 144 + (n - CHORD_NOTES_MIN) * 54;
-        const sel = state.chordNotes === n;
-        borderBox(bx, 29, 48, 24, sel ? COL.BLUE : COL.PANEL, sel ? COL.WHITE : COL.DIVIDER);
-        text(bx + 18, 34, String(n), sel ? COL.WHITE : COL.DIM, 2);
+      const CARD_X = [12, 128, 244, 360];
+      const CARD_ACC = [COL.BLUE_HI, COL.OCHRE_HI, COL.GREY_HI, COL.RED_HI];
+      for (let i = 0; i < 4; i++) {
+        borderBox(CARD_X[i], 34, 108, 158, COL.PANEL, COL.DIVIDER);
+        box(CARD_X[i], 34, 108, 3, CARD_ACC[i]);
       }
 
-      text(14, 62, `BASS ${BASS_NAMES[state.bassMode]}`, state.bassMode !== 0 ? COL.OCHRE_HI : COL.DIM, 2);
-      const bNote = (state.bassActive && state.bassPitch > 0)
-        ? `${NOTE_NAMES[mod12(state.bassPitch)]}${Math.floor(state.bassPitch / 12) - 1} P${state.bassSlot}`
-        : `P${state.bassSlot}`;
-      text(466 - bNote.length * 12, 62, bNote, state.bassMode !== 0 ? COL.OCHRE_HI : COL.GREY, 2);
-      drawPatchStrip(85, state.bassMode === 0 ? 0 : state.bassSlot, COL.OCHRE, "OFF");
+      // Col 1 (Blue): NOTES
+      text(cardCenterX(12, 108, "NOTES", 2), 44, "NOTES", COL.BLUE_HI, 2);
+      const activeBar = state.chordNotes <= 0 ? 0 : (clamp(state.chordNotes, CHORD_NOTES_MIN, CHORD_NOTES_MAX) - 2);
+      if (state.chordNotes <= 0) {
+        text(cardCenterX(12, 108, "SET", 3), 74, "SET", COL.WHITE, 3);
+      } else {
+        const ns = String(clamp(state.chordNotes, CHORD_NOTES_MIN, CHORD_NOTES_MAX));
+        text(cardCenterX(12, 108, ns, 4), 70, ns, COL.WHITE, 4);
+      }
+      for (let i = 0; i < 7; i++) {
+        const bh = 10 + i * 3;
+        box(26 + i * 12, 144 - bh, 8, bh, i === activeBar ? COL.WHITE : (i < activeBar ? COL.BLUE_HI : COL.DIVIDER));
+      }
+      borderBox(22, 158, 88, 24, state.latch ? COL.BLUE : COL.BG, state.latch ? COL.WHITE : COL.DIVIDER);
+      text(cardCenterX(22, 88, "LATCH", 2), 163, "LATCH", state.latch ? COL.WHITE : COL.DIM, 2);
 
-      const rhModeTxt = state.rhMode === 2 ? SCALE_NAMES[scaleIdForSet(state.setIdx, state.keyMinor)] : RH_NAMES[state.rhMode];
-      text(14, 126, `RH ${rhModeTxt}`, COL.GREY_HI, 2);
-      const rSlotTxt = state.leadSlot === 0 ? "LIVE" : `P${state.leadSlot}`;
-      text(466 - rSlotTxt.length * 12, 126, rSlotTxt, COL.GREY_HI, 2);
-      drawPatchStrip(149, state.leadSlot, COL.GREY_FILL, "LIVE");
+      // Col 2 (Ochre): ALT
+      text(cardCenterX(128, 108, "ALT", 2), 44, "ALT", COL.OCHRE_HI, 2);
+      text(cardCenterX(128, 108, ALT_NAMES[alt], 3), 74, ALT_NAMES[alt], COL.WHITE, 3);
+      borderBox(144, 116, 18, 18, COL.BLUE, COL.BLUE_HI);
+      box(162, 125, alt === 3 ? 28 : 34, 2, alt !== 0 ? COL.OCHRE_HI : COL.DIVIDER);
+      if (alt === 0) {
+        borderBox(196, 116, 18, 18, COL.PANEL_ALT, COL.DIVIDER);
+      } else if (alt === 1) {
+        borderBox(196, 124, 18, 14, COL.OCHRE, COL.OCHRE_HI);
+      } else if (alt === 2) {
+        borderBox(196, 110, 18, 14, COL.OCHRE, COL.OCHRE_HI);
+      } else {
+        box(190, 115, 2, 18, COL.OCHRE_HI);
+        box(192, 115, 4, 2, COL.OCHRE_HI);
+        box(192, 131, 4, 2, COL.OCHRE_HI);
+        borderBox(196, 110, 18, 11, COL.OCHRE, COL.OCHRE_HI);
+        borderBox(196, 127, 18, 11, COL.OCHRE, COL.OCHRE_HI);
+      }
+      for (let i = 0; i < 4; i++) {
+        box(140 + i * 22, 166, 18, 6, i === alt ? COL.OCHRE_HI : COL.DIVIDER);
+      }
+
+      // Col 3 (Grey): Active Alt Mode
+      const SUB_HDR = ["RH", "BASS", "LEAD", "B+L"];
+      const RH_HERO = ["24CH", "MEL", "SCALE"];
+      const RH_TAG = ["RH 24", "RH ML", "RH SC"];
+      text(cardCenterX(244, 108, SUB_HDR[alt], 2), 44, SUB_HDR[alt], COL.GREY_HI, 2);
+      const hero = (alt === 1 || alt === 3) ? BASS_NAMES[state.bassMode] : RH_HERO[state.rhMode];
+      text(cardCenterX(244, 108, hero, 3), 74, hero, COL.WHITE, 3);
+      if (alt === 1 || alt === 3) {
+        for (let i = 0; i < BASS_NAMES.length; i++) box(255 + i * 18, 126, 14, 8, i === state.bassMode ? COL.WHITE : COL.DIVIDER);
+      } else {
+        for (let i = 0; i < RH_NAMES.length; i++) box(256 + i * 30, 126, 24, 8, i === state.rhMode ? COL.WHITE : COL.DIVIDER);
+      }
+      let modePill = "MODE";
+      let modeFilled = false;
+      if (alt === 3) { modePill = RH_TAG[state.rhMode]; modeFilled = true; }
+      else if (alt === 1) modePill = (state.bassActive && state.bassPitch > 0) ? `${NOTE_NAMES[mod12(state.bassPitch)]}${Math.floor(state.bassPitch / 12) - 1}` : "MODE";
+      else if (state.rhMode === 2) modePill = SCALE_NAMES[scaleIdForSet(state.setIdx, state.keyMinor)];
+      else if (state.rhMode === 1) modePill = "LOCK";
+      else modePill = "24-CH";
+      borderBox(254, 158, 88, 24, modeFilled ? COL.GREY_FILL : COL.BG, modeFilled ? COL.WHITE : COL.DIVIDER);
+      text(cardCenterX(254, 88, modePill, 2), 163, modePill, modeFilled ? COL.WHITE : COL.GREY_HI, 2);
+
+      // Col 4 (Red): SYNTH PATCH (SAME, P1..P8)
+      text(cardCenterX(360, 108, "PATCH", 2), 44, "PATCH", COL.RED_HI, 2);
+      if (alt === 0) {
+        text(cardCenterX(360, 108, "---", 3), 74, "---", COL.DIM, 3);
+      } else if (altSlot === 0) {
+        text(cardCenterX(360, 108, "SAME", 3), 74, "SAME", COL.WHITE, 3);
+      } else {
+        const ps = `P${altSlot}`;
+        text(cardCenterX(360, 108, ps, 4), 70, ps, COL.WHITE, 4);
+      }
+      for (let s = 0; s < 8; s++) {
+        const sx = 371 + s * 11;
+        const isLive = s === state.liveSound;
+        const isSel = alt !== 0 && altSlot === s + 1;
+        const isSame = alt !== 0 && altSlot === 0 && isLive;
+        let fill = COL.PANEL_ALT, border = COL.DIVIDER;
+        if (isSame || (isSel && isLive)) { fill = COL.BLUE_HI; border = COL.BLUE_HI; }
+        else if (isSel) { fill = COL.RED_HI; border = COL.RED_HI; }
+        borderBox(sx, 118, 9, 16, fill, border);
+        if (isLive) box(sx, 137, 9, 3, COL.BLUE_HI);
+      }
+      const isShared = alt !== 0 && (altSlot === 0 || (altSlot - 1) === state.liveSound);
+      const isExtra = alt !== 0 && !isShared;
+      const badge = alt === 0 ? "OFF" : (isShared ? "SHARED" : "EXTRA");
+      borderBox(370, 158, 88, 24, isExtra ? COL.RED : (isShared ? COL.PANEL_ALT : COL.BG), isExtra ? COL.WHITE : (isShared ? COL.BLUE_HI : COL.DIVIDER));
+      text(cardCenterX(370, 88, badge, 2), 163, badge, isExtra ? COL.WHITE : (isShared ? COL.BLUE_HI : COL.DIM), 2);
 
       drawTabFooter(3);
     }
@@ -1525,13 +1846,42 @@
     state.keyMinor = idx & 1;
   }
 
-  function cycleBassPatchOnly(delta) {
-    state.bassSlot = (((state.bassSlot - 1 + delta) % 8 + 8) % 8) + 1;
+  function stepAltEngine(delta, wrap) {
+    if (!delta) return;
+    let next = state.altEngine + delta;
+    if (wrap) {
+      next = ((next % ALT_NAMES.length) + ALT_NAMES.length) % ALT_NAMES.length;
+    } else {
+      next = clamp(next, 0, ALT_NAMES.length - 1);
+    }
+    state.altEngine = next;
+    if (next !== 0) state.savedAltEngine = next;
+    for (const k of Array.from(synth.extraVoices.keys())) {
+      const [s, m] = k.split(":").map(Number);
+      synth.extraOff(s, m);
+    }
+    revoiceIfActive();
+    updateEncoderCards();
+  }
+
+  function stepBassSlot(delta) {
+    state.bassSlot = ((state.bassSlot + delta) % 9 + 9) % 9;
     revoiceIfActive();
   }
 
-  function stepRhSlot(delta) {
+  function stepLeadSlot(delta) {
     state.leadSlot = ((state.leadSlot + delta) % 9 + 9) % 9;
+    for (const k of Array.from(synth.extraVoices.keys())) {
+      const [s, m] = k.split(":").map(Number);
+      synth.extraOff(s, m);
+    }
+  }
+
+  function stepActiveAltSlot(delta) {
+    if (!delta) return;
+    if (state.altEngine === 0) state.altEngine = state.savedAltEngine || 1;
+    if (state.altEngine === 1 || state.altEngine === 3) stepBassSlot(delta);
+    else if (state.altEngine === 2) stepLeadSlot(delta);
   }
 
   function stepRhMode(delta) {
@@ -1539,30 +1889,8 @@
     updateRhLabel();
   }
 
-  function stepBassMenuPatch(delta) {
-    const cur = state.bassMode === 0 ? 0 : state.bassSlot;
-    const next = ((cur + delta) % 9 + 9) % 9;
-    if (next === 0) {
-      if (state.bassMode !== 0) state.savedBassMode = state.bassMode;
-      state.bassMode = 0;
-    } else {
-      state.bassSlot = next;
-      if (state.bassMode === 0) state.bassMode = state.savedBassMode || 1;
-    }
-    revoiceIfActive();
-  }
-
-  function stepBassMode(delta, allowOff) {
-    if (allowOff) {
-      state.bassMode = clamp(state.bassMode + delta, 0, BASS_NAMES.length - 1);
-      if (state.bassMode !== 0) state.savedBassMode = state.bassMode;
-    } else {
-      let s = state.bassMode === 0 ? 1 : (state.bassMode + delta);
-      while (s < 1) s += 4;
-      while (s > 4) s -= 4;
-      state.bassMode = s;
-      state.savedBassMode = s;
-    }
+  function stepBassMode(delta) {
+    state.bassMode = ((state.bassMode + delta) % BASS_NAMES.length + BASS_NAMES.length) % BASS_NAMES.length;
     revoiceIfActive();
   }
 
@@ -1584,21 +1912,16 @@
     const el = document.getElementById(`knob-${k}`);
     if (el) el.style.setProperty("--angle", `${state.knobAngles[k]}deg`);
 
-    // Active RH Sound Menu / Bass Menu on T1 MAIN
+    // Active Alt-Engine Menu (Bass or Lead) on T1 MAIN
     if (state.activeTab === 0 && state.activeMenu === 1) {
-      if (k === 2) {
-        if (state.shift) stepRhMode(delta);
-        else stepRhSlot(delta);
-        refreshDomKeys();
-        return;
-      }
-      state.activeMenu = 0;
-      state.focusKind = 0;
-      updateEncoderCards();
-    } else if (state.activeTab === 0 && state.activeMenu === 2) {
       if (k === 3) {
-        if (state.shift) stepBassMode(delta, false);
-        else stepBassMenuPatch(delta);
+        if (state.shift) {
+          if (state.altEngine === 1 || state.altEngine === 3) stepBassMode(delta);
+          else if (state.altEngine === 2) stepRhMode(delta);
+          else stepAltEngine(delta, false);
+        } else {
+          stepActiveAltSlot(delta);
+        }
         refreshDomKeys();
         return;
       }
@@ -1631,11 +1954,16 @@
     }
 
     if (state.activeTab === 3) {
-      if (!state.shift) {
+      if (state.shift) {
+        if (k === 2 && state.altEngine === 3) stepRhMode(delta);
+      } else {
         if (k === 0) { stepChordNotes(delta); revoiceIfActive(); }
-        if (k === 1) stepBassMode(delta, true);
-        if (k === 2) stepRhSlot(delta);
-        if (k === 3) { state.voicing = clamp(state.voicing + delta, VOICING_MIN, VOICING_MAX); revoiceIfActive(); }
+        if (k === 1) stepAltEngine(delta, false);
+        if (k === 2) {
+          if (state.altEngine === 1 || state.altEngine === 3) stepBassMode(delta);
+          else stepRhMode(delta);
+        }
+        if (k === 3) { stepActiveAltSlot(delta); revoiceIfActive(); }
       }
       refreshDomKeys();
       return;
@@ -1655,7 +1983,7 @@
 
     if (k === 0) { stepKey24(delta); revoiceIfActive(); triggerFocus(1); }
     if (k === 1) { state.setIdx = mod12(state.setIdx + delta); revoiceIfActive(); triggerFocus(2); }
-    if (k === 2) { state.voicing = clamp(state.voicing + delta, VOICING_MIN, VOICING_MAX); revoiceIfActive(); triggerFocus(3); }
+    if (k === 2) { state.voicing = clamp(state.voicing + delta, 0, VOICING_NAMES.length - 1); revoiceIfActive(); triggerFocus(3); }
     if (k === 3) { state.perform = clamp(state.perform + delta, 0, PERF_NAMES.length - 1); triggerFocus(4); }
     refreshDomKeys();
   }
@@ -1678,11 +2006,25 @@
     }
     if (state.activeTab === 3) {
       if (k === 0) { state.latch ^= 1; if (!state.latch && state.heldKeys.size === 0) stopChordVoicesOnly(); }
-      if (k === 1) cycleBassPatchOnly(1);
-      if (k === 2) stepRhMode(1);
-      if (k === 3) { state.smartLead ^= 1; revoiceIfActive(); }
+      if (k === 1) stepAltEngine(1, true);
+      if (k === 2) {
+        if (state.altEngine === 3 && state.shift) stepRhMode(1);
+        else if (state.altEngine === 1) stepBassMode(1);
+        else stepRhMode(1);
+      }
+      if (k === 3) { stepActiveAltSlot(1); revoiceIfActive(); }
       refreshDomKeys();
       return;
+    }
+    if (state.activeTab === 0 && state.activeMenu === 1) {
+      if (k === 3) {
+        if (state.shift) stepAltEngine(1, true);
+        else { state.activeMenu = 0; updateEncoderCards(); }
+        refreshDomKeys();
+        return;
+      }
+      state.activeMenu = 0;
+      updateEncoderCards();
     }
     if (state.shift && k === 0) {
       state.keyMinor ^= 1;
@@ -1698,21 +2040,16 @@
     } else if (k === 1) {
       setTab(state.activeTab === 1 ? 0 : 1);
     } else if (k === 2) {
+      state.smartLead ^= 1;
+      revoiceIfActive();
+      if (state.activeTab === 0) triggerFocus(3);
+    } else if (k === 3) {
       if (state.activeTab === 0) {
         state.activeMenu = state.activeMenu === 1 ? 0 : 1;
         state.focusKind = 0;
         updateEncoderCards();
       } else {
-        state.smartLead ^= 1;
-        revoiceIfActive();
-      }
-    } else if (k === 3) {
-      if (state.activeTab === 0) {
-        state.activeMenu = state.activeMenu === 2 ? 0 : 2;
-        state.focusKind = 0;
-        updateEncoderCards();
-      } else {
-        stepBassMode(1, true);
+        stepAltEngine(1, true);
       }
     }
   }
@@ -1720,18 +2057,12 @@
   function updateEncoderCards() {
     let defs;
     if (state.activeTab === 0 && state.activeMenu === 1) {
+      const subLabel = (state.altEngine === 1 || state.altEngine === 3) ? "Mode (SLSH/RT/SUB/PDL/SLO)" : (state.altEngine === 2 ? "RH Mode" : "Pick Engine");
       defs = [
-        ["BLUE: SONG KEY", "Exit Menu · Turn: Exit"],
-        ["OCHRE: SET", "Exit Menu · Turn: Exit"],
-        ["GREY: RH SOUND", "Turn: LIVE/P1–8 · Shift: Mode · Clk: Exit"],
-        ["RED: PERFORM", "Click: Switch to Bass Menu"]
-      ];
-    } else if (state.activeTab === 0 && state.activeMenu === 2) {
-      defs = [
-        ["BLUE: SONG KEY", "Exit Menu · Turn: Exit"],
-        ["OCHRE: SET", "Exit Menu · Turn: Exit"],
-        ["GREY: VOICING", "Click: Switch to RH Sound"],
-        ["RED: BASS PATCH", "Shift: Mode (SLSH/RT/R+5/SOLO) · Clk: Exit"]
+        ["BLUE: SONG KEY", "Turn / Clk: Exit Menu"],
+        ["OCHRE: SET", "Turn / Clk: Exit Menu"],
+        ["GREY: VOICING", "Turn / Clk: Exit Menu"],
+        [`RED: ${ALT_NAMES[state.altEngine]} ENGINE`, `Turn: OFF/1–8 · Shift: ${subLabel} · S+Clk: Alt`]
       ];
     } else if (state.activeTab === 2) {
       defs = [
@@ -1741,18 +2072,25 @@
         ["RED: LATCH", "Turn / Clk: Toggle · Shift: Gap / Rate"]
       ];
     } else if (state.activeTab === 3) {
+      const altSub = state.altEngine === 1
+        ? ["GREY: BASS MODE", "Turn / Clk: SLSH..SOLO"]
+        : (state.altEngine === 3
+          ? ["GREY: B+L MODE", "Turn: Bass · Clk / S: RH Mode"]
+          : (state.altEngine === 2
+            ? ["GREY: LEAD MODE", "Turn / Clk: 24CH / MEL / SCALE"]
+            : ["GREY: RH MODE", "Turn / Clk: 24CH / MEL / SCALE"]));
       defs = [
         ["BLUE: NOTES", "Turn: SET / 3–8 · Clk: Latch"],
-        ["OCHRE: BASS MODE", "Turn: OFF..SOLO · Click: Cycle Patch 1–8"],
-        ["GREY: RH SOUND", "Turn: LIVE / Patch 1–8 · Clk: RH Mode"],
-        ["RED: VOICING", "Turn: Dial -6..+6 · Click: Dial / Auto"]
+        ["OCHRE: ALT ENGINE", "Turn / Clk: OFF / BASS / LEAD / B+L"],
+        altSub,
+        ["RED: PATCH", "Turn / Clk: SAME / P1–P8"]
       ];
     } else {
       defs = [
         ["BLUE: SONG KEY", "Click: Latch · S+Clk: Maj/Min"],
         ["OCHRE: SET", "Click: T2 Map · Shift: RH Mode"],
-        ["GREY: VOICING", "Click: RH Sound · Shift: Notes (Set/3-8)"],
-        ["RED: PERFORM", "Click: Bass Menu · Shift: Gap / Rate"]
+        ["GREY: VOICING", "Turn: CLOSE..HIGH · Clk: Auto / Fix"],
+        ["RED: PERFORM", `Click: ${ALT_NAMES[state.altEngine]} Menu · Shift: Gap / Rate`]
       ];
     }
     for (let i = 0; i < 4; i++) {

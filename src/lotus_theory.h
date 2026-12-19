@@ -9,19 +9,35 @@ enum {
     LOTUS_CHORD_NOTES_SET = 0,
     LOTUS_CHORD_NOTES_MIN = 3,
     LOTUS_CHORD_NOTES_MAX = 8,
-    LOTUS_VOICING_MIN = -6,
-    LOTUS_VOICING_MAX = 6,
     LOTUS_OCT_MIN = -4,
     LOTUS_OCT_MAX = 4,
     LOTUS_KEY_COUNT = 12
 };
 
 enum {
-    BASS_OFF = 0,
-    BASS_SLASH = 1,
-    BASS_ROOT = 2,
-    BASS_ROOT_5TH = 3,
-    BASS_SOLO = 4,
+    VOI_CLOSE = 0,
+    VOI_INV1  = 1,
+    VOI_INV2  = 2,
+    VOI_DROP2 = 3,
+    VOI_WIDE  = 4,
+    VOI_HIGH  = 5,
+    VOI_COUNT = 6
+};
+
+static const char* const LOTUS_VOICING_NAMES[VOI_COUNT] = {
+    "CLOSE", "INV 1", "INV 2", "DROP 2", "WIDE", "HIGH"
+};
+
+static const char* const LOTUS_VOICING_SHORT[VOI_COUNT] = {
+    "CLS", "I1", "I2", "DRP", "WID", "HI"
+};
+
+enum {
+    BASS_SLASH = 0,
+    BASS_ROOT  = 1,
+    BASS_SUB   = 2,
+    BASS_PEDAL = 3,
+    BASS_SOLO  = 4,
     BASS_MODE_COUNT = 5
 };
 
@@ -465,29 +481,58 @@ static inline void sort_and_dedupe(int* notes, int& count, int max_voices) {
     count = out;
 }
 
-// Orchid-style continuous voicing rotation (-6..+6):
-//   +1 shifts the lowest note up by octaves (+12) past any existing unison to the next open octave
-//   -1 shifts the highest note down by octaves (-12) past any existing unison
-static inline void apply_orchid_voicing(int* notes, int& count, int voicing_steps) {
+// Classic chord voicings (CLOSE, INV 1, INV 2, DROP 2, WIDE, HIGH).
+static inline void apply_classic_voicing(int* notes, int& count, int voicing) {
     if (count <= 0) return;
-    int steps = clamp_i(voicing_steps, LOTUS_VOICING_MIN, LOTUS_VOICING_MAX);
-    while (steps > 0) {
-        int cand = notes[0] + 12;
-        while (cand + 12 <= 108 && has_iv(notes, count, cand)) cand += 12;
-        if (cand <= 108 && !has_iv(notes, count, cand)) {
-            notes[0] = cand;
-            sort_and_dedupe(notes, count, LOTUS_MAX_CHORD_VOICES);
+    int v = clamp_i(voicing, 0, VOI_COUNT - 1);
+    if (v == VOI_CLOSE) return;
+
+    if (v == VOI_INV1 || v == VOI_INV2) {
+        int lifts = (v == VOI_INV2 && count >= 3) ? 2 : 1;
+        while (lifts > 0) {
+            int cand = notes[0] + 12;
+            while (cand + 12 <= 108 && has_iv(notes, count, cand)) cand += 12;
+            if (cand <= 108 && !has_iv(notes, count, cand)) {
+                notes[0] = cand;
+                sort_and_dedupe(notes, count, LOTUS_MAX_CHORD_VOICES);
+            }
+            --lifts;
         }
-        --steps;
+        return;
     }
-    while (steps < 0) {
-        int cand = notes[count - 1] - 12;
-        while (cand - 12 >= 24 && has_iv(notes, count, cand)) cand -= 12;
-        if (cand >= 24 && !has_iv(notes, count, cand)) {
-            notes[count - 1] = cand;
+
+    if (v == VOI_DROP2) {
+        if (count >= 3) {
+            int cand = notes[count - 2] - 12;
+            if (cand >= 24 && !has_iv(notes, count, cand)) {
+                notes[count - 2] = cand;
+                sort_and_dedupe(notes, count, LOTUS_MAX_CHORD_VOICES);
+            }
+        }
+        return;
+    }
+
+    if (v == VOI_WIDE) {
+        int orig_n = count;
+        int orig[LOTUS_MAX_CHORD_VOICES];
+        for (int i = 0; i < orig_n; ++i) orig[i] = notes[i];
+        if (orig_n >= 3) {
+            int c1 = orig[1] + 12;
+            if (c1 <= 108 && !has_iv(notes, count, c1)) notes[1] = c1;
+        }
+        if (orig_n >= 5) {
+            int c3 = orig[3] + 12;
+            if (c3 <= 108 && !has_iv(notes, count, c3)) notes[3] = c3;
+        }
+        sort_and_dedupe(notes, count, LOTUS_MAX_CHORD_VOICES);
+        return;
+    }
+
+    if (v == VOI_HIGH) {
+        if (notes[count - 1] + 12 <= 108) {
+            for (int i = 0; i < count; ++i) notes[i] += 12;
             sort_and_dedupe(notes, count, LOTUS_MAX_CHORD_VOICES);
         }
-        ++steps;
     }
 }
 
@@ -554,7 +599,8 @@ static inline int build_voicing(
         }
     }
     sort_and_dedupe(base_notes, base_len, cap);
-    apply_orchid_voicing(base_notes, base_len, voicing_pos);
+    int v_idx = clamp_i(voicing_pos, 0, VOI_COUNT - 1);
+    apply_classic_voicing(base_notes, base_len, v_idx);
     sort_and_dedupe(base_notes, base_len, cap);
 
     if (!smart_lead || prev_count <= 0) {
@@ -562,7 +608,8 @@ static inline int build_voicing(
         return base_len;
     }
 
-    int target_center = tonic + 4 + clamp_i(voicing_pos, LOTUS_VOICING_MIN, LOTUS_VOICING_MAX) * 3;
+    static const int VOI_CENTER_OFF[VOI_COUNT] = { 4, 7, 10, 2, 9, 16 };
+    int target_center = tonic + VOI_CENTER_OFF[v_idx];
     int lo_hard = clamp_i(target_center - 24, 24, 96);
     int hi_hard = clamp_i(target_center + 24, 36, 108);
     int best_notes[LOTUS_MAX_CHORD_VOICES];
@@ -598,16 +645,20 @@ static inline int compute_bass_pitch(
     const LotusResolvedChord& chord,
     int key,
     int bass_mode,
-    int oct_bias,
-    int step_toggle
+    int oct_bias
 ) {
-    if (bass_mode == BASS_OFF) return -1;
-    int pc_rel = (bass_mode == BASS_SLASH || bass_mode == BASS_SOLO) ? chord.bass : chord.root;
-    if (bass_mode == BASS_ROOT_5TH && (step_toggle & 1)) {
-        pc_rel = mod12(pc_rel + 7);
-    }
     int tonic = tonic_root_midi(key, oct_bias);
-    int pitch = tonic + signed_rel_root(pc_rel) - 12;
+    int pitch = tonic - 12;
+    if (bass_mode == BASS_PEDAL) {
+        pitch = tonic - 12; // Steady Song-Key tonic pedal under every chord
+    } else if (bass_mode == BASS_ROOT) {
+        pitch = tonic + signed_rel_root(chord.root) - 12;
+    } else if (bass_mode == BASS_SUB) {
+        pitch = tonic + signed_rel_root(chord.bass) - 24; // Deep -2 octaves
+    } else {
+        // BASS_SLASH and BASS_SOLO follow written slash/inversion bass
+        pitch = tonic + signed_rel_root(chord.bass) - 12;
+    }
     while (pitch < 24) pitch += 12;
     while (pitch > 96) pitch -= 12;
     return pitch;

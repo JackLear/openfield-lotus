@@ -121,7 +121,7 @@ extern "C" void lotus_tick(const Op1fTick* now) {
         if (!engine.params.latch && engine.count_held_chords() == 0) {
             engine.stop_chords_and_bass_only(ops);
         } else {
-            engine.on_bass_changed(ops);
+            engine.on_alt_engine_changed(ops);
         }
     }
     if (pending_revoice) {
@@ -262,15 +262,17 @@ static int parse_json_int(const char* json, const char* field, int& out_val) {
 }
 
 static int params_hash(const LotusParams& p) {
-    return ((p.key) | (p.key_minor << 4) | (p.set_idx << 5) | ((p.voicing + 8) << 9) |
+    return ((p.key) | (p.key_minor << 4) | (p.set_idx << 5) | (p.voicing << 9) |
             (p.chord_notes << 14) | (p.smart_lead << 18) | (p.perform << 19) | (p.rate_idx << 23)) ^
            ((p.slop) | (p.bass_mode << 7) | (p.bass_slot << 10) |
-            (p.lead_slot << 17) | (p.rh_mode << 21) | (p.latch << 23));
+            (p.lead_slot << 15) | (p.rh_mode << 20) | (p.alt_engine << 22) | (p.latch << 25));
 }
 
 static void encode_params_json(const LotusParams& p, char* out, int cap) {
     int pos = 0;
-    pos = str_append(out, pos, cap, "{\"b\":");
+    pos = str_append(out, pos, cap, "{\"ae\":");
+    pos = int_append(out, pos, cap, p.alt_engine);
+    pos = str_append(out, pos, cap, ",\"b\":");
     pos = int_append(out, pos, cap, p.bass_mode);
     pos = str_append(out, pos, cap, ",\"bs\":");
     pos = int_append(out, pos, cap, p.bass_slot);
@@ -300,7 +302,7 @@ static void encode_params_json(const LotusParams& p, char* out, int cap) {
     pos = int_append(out, pos, cap, p.active_tab);
     pos = str_append(out, pos, cap, ",\"v\":");
     pos = int_append(out, pos, cap, p.voicing);
-    pos = str_append(out, pos, cap, ",\"ver\":3}");
+    pos = str_append(out, pos, cap, ",\"ver\":4}");
 }
 
 static void load_from_tape() {
@@ -308,6 +310,7 @@ static void load_from_tape() {
     int len = op1f_value_get(&op1f_card_lotus, OP1F_KEEP_TAPE, 0, KEEP_KEY, buf, sizeof(buf));
     if (len <= 0) return;
     LotusParams loaded = engine.params;
+    (void)parse_json_int(buf, "ae", loaded.alt_engine);
     (void)parse_json_int(buf, "k", loaded.key);
     (void)parse_json_int(buf, "km", loaded.key_minor);
     (void)parse_json_int(buf, "s", loaded.set_idx);
@@ -383,25 +386,43 @@ static void apply_pending_inputs(u32 now_ms) {
 
     int tab = engine.params.active_tab;
     int old_latch = engine.params.latch;
+    int old_alt = engine.params.alt_engine;
     int old_bass = engine.params.bass_mode;
     int old_bass_slot = engine.params.bass_slot;
+    int old_lead_slot = engine.params.lead_slot;
 
-    // Handle active RH Sound Menu / Bass Menu on T1 MAIN first
-    if (tab == TAB_MAIN && frame_state.active_menu == MENU_LEAD) {
-        if (ks[2]) { engine.step_rh_slot(ks[2]); ks[2] = 0; edited = 1; }
-        if (ss[2]) { engine.step_rh_mode(ss[2]); ss[2] = 0; edited = 1; }
-        if (cl[2] & 1u) { cl[2] = 0; frame_state.active_menu = MENU_NONE; new_focus = FOCUS_NONE; }
-        else if (cl[3] & 1u) { cl[3] = 0; frame_state.active_menu = MENU_BASS; new_focus = FOCUS_NONE; }
-        if (ks[0] || ks[1] || ks[3] || ss[0] || ss[1] || ss[3]) {
-            frame_state.active_menu = MENU_NONE;
-            cur_focus = FOCUS_NONE;
+    // Handle active Alt-Engine Menu (Bass or Lead) on T1 MAIN first
+    if (tab == TAB_MAIN && frame_state.active_menu == MENU_ALT) {
+        if (ks[3]) {
+            engine.step_active_alt_slot(ks[3]);
+            ks[3] = 0;
+            pending_revoice = 1;
+            edited = 1;
         }
-    } else if (tab == TAB_MAIN && frame_state.active_menu == MENU_BASS) {
-        if (ks[3]) { engine.step_bass_menu_patch(ks[3]); ks[3] = 0; pending_revoice = 1; edited = 1; }
-        if (ss[3]) { engine.step_bass_mode(ss[3], 0); ss[3] = 0; pending_revoice = 1; edited = 1; }
-        if (cl[3] & 1u) { cl[3] = 0; frame_state.active_menu = MENU_NONE; new_focus = FOCUS_NONE; }
-        else if (cl[2] & 1u) { cl[2] = 0; frame_state.active_menu = MENU_LEAD; new_focus = FOCUS_NONE; }
-        if (ks[0] || ks[1] || ks[2] || ss[0] || ss[1] || ss[2]) {
+        if (ss[3]) {
+            if (engine.params.alt_engine == ALT_BASS || engine.params.alt_engine == ALT_BOTH) {
+                engine.step_bass_mode(ss[3]);
+                pending_revoice = 1;
+            } else if (engine.params.alt_engine == ALT_LEAD) {
+                engine.step_rh_mode(ss[3]);
+            } else {
+                engine.step_alt_engine(ss[3], 0);
+                pending_revoice = 1;
+            }
+            ss[3] = 0;
+            edited = 1;
+        }
+        if (scl[3] & 1u) {
+            scl[3] = 0;
+            engine.step_alt_engine(1, 1);
+            pending_revoice = 1;
+            edited = 1;
+        } else if (cl[3] & 1u) {
+            cl[3] = 0;
+            frame_state.active_menu = MENU_NONE;
+            new_focus = FOCUS_NONE;
+        }
+        if (ks[0] || ks[1] || ks[2] || ss[0] || ss[1] || ss[2] || (cl[0] & 1u) || (cl[1] & 1u) || (cl[2] & 1u)) {
             frame_state.active_menu = MENU_NONE;
             cur_focus = FOCUS_NONE;
         }
@@ -418,16 +439,48 @@ static void apply_pending_inputs(u32 now_ms) {
         if ((cl[2] & 1u) || (scl[2] & 1u) || (scl[3] & 1u)) { engine.toggle_tight_sloppy(); edited = 1; }
         if (cl[3] & 1u) { engine.params.latch ^= 1; edited = 1; }
     } else if (tab == TAB_BASS) {
-        // T4 INST: Enc1=Notes(SET, 3..8), Enc2=Bass mode (Click:patch 1..8), Enc3=RH Sound (Click:RH Mode), Enc4=Voicing (Click:Dial/Auto)
+        // T4 INST: Enc1=Notes(SET, 3..8), Enc2=Alt Engine (OFF/BASS/LEAD/B+L), Enc3=Active Alt Mode (B+L Click/Shift=RH), Enc4=Patch (SAME, P1..P8)
         if (ks[0]) { engine.step_chord_notes(ks[0]); pending_revoice = 1; edited = 1; }
-        if (ks[1]) { engine.step_bass_mode(ks[1], 1); pending_revoice = 1; edited = 1; }
-        if (ks[2]) { engine.step_rh_slot(ks[2]); edited = 1; }
-        if (ks[3]) { engine.params.voicing = clamp_i(engine.params.voicing + ks[3], LOTUS_VOICING_MIN, LOTUS_VOICING_MAX); pending_revoice = 1; edited = 1; }
+        if (ks[1]) { engine.step_alt_engine(ks[1], 0); pending_revoice = 1; edited = 1; }
+        if (ks[2]) {
+            if (engine.params.alt_engine == ALT_BASS || engine.params.alt_engine == ALT_BOTH) {
+                engine.step_bass_mode(ks[2]);
+                pending_revoice = 1;
+            } else {
+                engine.step_rh_mode(ks[2]);
+            }
+            edited = 1;
+        }
+        if (ss[2] && engine.params.alt_engine == ALT_BOTH) {
+            engine.step_rh_mode(ss[2]);
+            edited = 1;
+        }
+        if (ks[3]) {
+            engine.step_active_alt_slot(ks[3]);
+            pending_revoice = 1;
+            edited = 1;
+        }
         if (cl[0] & 1u) { engine.params.latch ^= 1; edited = 1; }
-        if (cl[1] & 1u) { engine.cycle_bass_patch_only(1); pending_revoice = 1; edited = 1; }
-        if (cl[2] & 1u) { engine.step_rh_mode(1); edited = 1; }
-        if (cl[3] & 1u) { engine.params.smart_lead ^= 1; pending_revoice = 1; edited = 1; }
-    } else {
+        if (cl[1] & 1u) { engine.step_alt_engine(1, 1); pending_revoice = 1; edited = 1; }
+        if (cl[2] & 1u) {
+            if (engine.params.alt_engine == ALT_BASS) {
+                engine.step_bass_mode(1);
+                pending_revoice = 1;
+            } else {
+                engine.step_rh_mode(1);
+            }
+            edited = 1;
+        }
+        if ((scl[2] & 1u) && engine.params.alt_engine == ALT_BOTH) {
+            engine.step_rh_mode(1);
+            edited = 1;
+        }
+        if (cl[3] & 1u) {
+            engine.step_active_alt_slot(1);
+            pending_revoice = 1;
+            edited = 1;
+        }
+    } else if (frame_state.active_menu == MENU_NONE) {
         // T1 MAIN & T2 MAP (wake-on-1st-detent on T1 MAIN; edits immediately on T2 MAP)
         if (consume_wake_step(tab, cur_focus, FOCUS_KEY, ks[0])) {
             new_focus = FOCUS_KEY;
@@ -440,7 +493,7 @@ static void apply_pending_inputs(u32 now_ms) {
         if (consume_wake_step(tab, cur_focus, FOCUS_VOICING, ks[2])) {
             new_focus = FOCUS_VOICING;
             if (ks[2]) {
-                engine.params.voicing = clamp_i(engine.params.voicing + ks[2], LOTUS_VOICING_MIN, LOTUS_VOICING_MAX);
+                engine.step_voicing(ks[2]);
                 pending_revoice = 1;
                 edited = 1;
             }
@@ -483,21 +536,17 @@ static void apply_pending_inputs(u32 now_ms) {
             edited = 1;
         }
         if (cl[2] & 1u) {
-            if (tab == TAB_MAIN) {
-                frame_state.active_menu = MENU_LEAD;
-                new_focus = FOCUS_NONE;
-            } else {
-                engine.params.smart_lead ^= 1;
-                pending_revoice = 1;
-                edited = 1;
-            }
+            engine.params.smart_lead ^= 1;
+            pending_revoice = 1;
+            if (tab == TAB_MAIN) new_focus = FOCUS_VOICING;
+            edited = 1;
         }
         if (cl[3] & 1u) {
             if (tab == TAB_MAIN) {
-                frame_state.active_menu = MENU_BASS;
+                frame_state.active_menu = MENU_ALT;
                 new_focus = FOCUS_NONE;
             } else {
-                engine.step_bass_mode(1, 1);
+                engine.step_alt_engine(1, 1);
                 pending_revoice = 1;
                 edited = 1;
             }
@@ -513,8 +562,10 @@ static void apply_pending_inputs(u32 now_ms) {
     if (edited) {
         engine.sanitize_params();
         if ((old_latch && !engine.params.latch) ||
+            (old_alt != engine.params.alt_engine) ||
             (old_bass != engine.params.bass_mode) ||
-            (old_bass_slot != engine.params.bass_slot)) {
+            (old_bass_slot != engine.params.bass_slot) ||
+            (old_lead_slot != engine.params.lead_slot)) {
             pending_cleanup = 1;
             pending_revoice = 1;
         }

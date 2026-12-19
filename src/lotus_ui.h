@@ -57,6 +57,12 @@ static inline int ui_text_center_x(const char* s, int scale) {
     return x < 4 ? 4 : x;
 }
 
+static inline int ui_card_center_x(int card_x, int card_w, const char* s, int scale) {
+    int len = ui_strlen(s);
+    int w = (len > 0) ? ((6 * len - 1) * scale) : 0;
+    return card_x + ((card_w - w) >> 1);
+}
+
 static inline unsigned role_colour(int role) {
     switch (role) {
         case ROLE_HOME:    return COL_WHITE;
@@ -148,14 +154,19 @@ static inline void draw_lotus_blossom(const LotusPainter& p, const LotusVisualSt
 
     // Minimalist horizon & bass sub-pulse
     p.box(p.ctx, 110, base_y + 8, 260, 1, COL_DIVIDER);
-    if (v.bass_mode != BASS_OFF && v.bass_slot > 0) {
+    if (v.alt_engine == ALT_BASS || v.alt_engine == ALT_BOTH) {
         unsigned bc = v.bass_active ? COL_RED_HI : COL_DIVIDER;
         int bw = v.bass_active ? 84 : 32;
         p.box(p.ctx, cx - (bw >> 1), base_y + 12, bw, 3, bc);
     }
 
-    int spread_mag = clamp_i(abs_i(v.voicing), 0, 6);
-    int spread_x = 42 + spread_mag * 6;
+    static const int VOI_SPREAD_X[VOI_COUNT] = { 42, 46, 50, 58, 64, 52 };
+    static const int VOI_Y_OFF[VOI_COUNT]    = {  0, -3, -6,  2, -4, -10 };
+    static const int VOI_BULGE[VOI_COUNT]    = { 26, 28, 30, 32, 34, 28 };
+    int v_idx = clamp_i(v.voicing, 0, VOI_COUNT - 1);
+    int spread_x = VOI_SPREAD_X[v_idx];
+    int y_off = VOI_Y_OFF[v_idx];
+    int bulge = VOI_BULGE[v_idx];
     static const int PETAL_ANGLE_X[5] = { -2, -1, 0, 1, 2 };
     static const int PETAL_BASE_TIP_Y[5] = { 102, 82, 66, 82, 102 };
     static const int PETAL_NOTE_MAP[5][5] = {
@@ -171,10 +182,9 @@ static inline void draw_lotus_blossom(const LotusPainter& p, const LotusVisualSt
 
     for (int i = 0; i < 5; ++i) {
         int tip_x = cx + PETAL_ANGLE_X[i] * spread_x;
-        int tip_y = clamp_i(PETAL_BASE_TIP_Y[i] - v.voicing * 2, 54, 116);
+        int tip_y = clamp_i(PETAL_BASE_TIP_Y[i] + y_off, 54, 116);
         int mid_x = (cx + tip_x) >> 1;
         int mid_y = (base_y + tip_y) >> 1;
-        int bulge = 26 + (spread_mag << 1);
 
         int note_idx = (v.has_chord && n_active > 0) ? PETAL_NOTE_MAP[map_row][i] : -1;
         if (n_active > 5 && note_idx >= 0) {
@@ -362,18 +372,12 @@ static inline void draw_focus_overlay(const LotusPainter& p, const LotusVisualSt
     }
 
     if (v.focus_kind == FOCUS_VOICING) {
-        // Orchid-style Voicing Dial UI: 4-octave piano keyboard showing exact chord inversions
+        // Classic Voicing UI: 4-octave piano keyboard showing exact voicing shape
         p.box(p.ctx, 160, 10, 160, 3, COL_GREY_HI);
         p.text(p.ctx, 18, 22, "VOICING", COL_GREY_HI, 2);
 
-        pos = 0;
-        if (v.voicing == 0) {
-            str_append(buf, pos, sizeof(buf), "ROOT");
-        } else {
-            if (v.voicing > 0) pos = str_append(buf, pos, sizeof(buf), "+");
-            int_append(buf, pos, sizeof(buf), v.voicing);
-        }
-        p.text(p.ctx, ui_text_center_x(buf, 3), 20, buf, COL_WHITE, 3);
+        const char* v_label = LOTUS_VOICING_NAMES[clamp_i(v.voicing, 0, VOI_COUNT - 1)];
+        p.text(p.ctx, ui_text_center_x(v_label, 3), 20, v_label, COL_WHITE, 3);
 
         int cw = ui_strlen(v.chord_name) * 12;
         p.text(p.ctx, 462 - cw, 22, v.chord_name, COL_GREY_HI, 2);
@@ -413,7 +417,7 @@ static inline void draw_focus_overlay(const LotusPainter& p, const LotusVisualSt
             p.box(p.ctx, span_lo - 4, 56, (span_hi - span_lo) + 8, 3, COL_GREY_HI);
         }
 
-        int bass_p = (v.bass_mode != BASS_OFF && v.bass_slot > 0 && v.bass_active && v.bass_pitch > 0)
+        int bass_p = ((v.alt_engine == ALT_BASS || v.alt_engine == ALT_BOTH) && v.bass_active && v.bass_pitch > 0)
             ? v.bass_pitch : -1;
 
         // Pass 1: 28 white keys (x=30..450, y=66..136)
@@ -479,7 +483,7 @@ static inline void draw_focus_overlay(const LotusPainter& p, const LotusVisualSt
             pos = int_append(buf, pos, sizeof(buf), clamp_i(v.chord_notes, LOTUS_CHORD_NOTES_MIN, LOTUS_CHORD_NOTES_MAX));
         }
         pos = str_append(buf, pos, sizeof(buf), "   ");
-        str_append(buf, pos, sizeof(buf), v.smart_lead ? "AUTO LEAD" : "DIAL MODE");
+        str_append(buf, pos, sizeof(buf), v.smart_lead ? "AUTO LEAD" : "FIXED");
         p.text(p.ctx, ui_text_center_x(buf, 2), 192, buf, COL_GREY_HI, 2);
         return;
     }
@@ -524,61 +528,90 @@ static inline void draw_focus_overlay(const LotusPainter& p, const LotusVisualSt
         return;
     }
 
-    if (v.focus_kind == FOCUS_LEAD) {
-        p.box(p.ctx, 160, 10, 160, 3, COL_GREY_HI);
-        p.text(p.ctx, ui_text_center_x("RH SOUND", 2), 18, "RH SOUND", COL_GREY_HI, 2);
+    // FOCUS_ALT: Minimal centered overlay matching sibling encoder menus
+    int alt = clamp_i(v.alt_engine, 0, ALT_COUNT - 1);
+    int alt_slot = 0;
+    if (alt == ALT_BASS || alt == ALT_BOTH) alt_slot = v.bass_slot;
+    else if (alt == ALT_LEAD) alt_slot = v.lead_slot;
+    int sh = v.shift_held ? 1 : 0;
 
-        pos = 0;
-        if (v.lead_slot == 0) {
-            pos = str_append(buf, pos, sizeof(buf), "LIVE  ");
-        } else {
-            pos = str_append(buf, pos, sizeof(buf), "P");
-            pos = int_append(buf, pos, sizeof(buf), v.lead_slot);
-            pos = str_append(buf, pos, sizeof(buf), "  ");
-        }
-        if (v.rh_mode == RH_SCALE) {
-            str_append(buf, pos, sizeof(buf), LOTUS_SCALE_NAMES[scale_id_for_set(v.set_idx, v.key_minor)]);
-        } else {
-            str_append(buf, pos, sizeof(buf), LOTUS_RH_NAMES[v.rh_mode]);
-        }
-        p.text(p.ctx, ui_text_center_x(buf, 3), 46, buf, COL_WHITE, 3);
+    static const char* const ALT_TITLES[ALT_COUNT] = { "ALT OFF", "BASS", "LEAD", "BASS + LEAD" };
+    static const char* const SLOT_LABELS[9] = { "S", "1", "2", "3", "4", "5", "6", "7", "8" };
 
-        draw_patch_strip(p, 98, v.lead_slot, v.live_sound, COL_GREY_FILL, "LIVE");
-
-        for (int i = 0; i < RH_COUNT; ++i) {
-            int ox = 24 + i * 148;
-            int sel = (v.rh_mode == i);
-            draw_hairline_box(p, ox, 168, 136, 28, sel ? COL_GREY_FILL : COL_PANEL, sel ? COL_WHITE : COL_DIVIDER);
-            int tw = ui_strlen(LOTUS_RH_NAMES[i]) * 12;
-            p.text(p.ctx, ox + ((136 - tw) >> 1), 174, LOTUS_RH_NAMES[i], sel ? COL_WHITE : COL_DIM, 2);
-        }
-        return;
-    }
-
-    // FOCUS_BASS (Bass Menu)
+    // 1. Top Accent Bar (matches KEY/SET/VOICING/PLAYSTYLE)
     p.box(p.ctx, 160, 10, 160, 3, COL_RED_HI);
-    p.text(p.ctx, ui_text_center_x("BASS MENU", 2), 18, "BASS MENU", COL_RED_HI, 2);
 
-    pos = 0;
-    if (v.bass_mode == BASS_OFF) {
-        str_append(buf, pos, sizeof(buf), "BASS OFF");
+    // 2. Centered Engine Subtitle
+    p.text(p.ctx, ui_text_center_x(ALT_TITLES[alt], 2), 20, ALT_TITLES[alt], COL_RED_HI, 2);
+
+    // 3. Centered Hero Value
+    unsigned hero_col = COL_WHITE;
+    if (alt == ALT_OFF) {
+        pos = 0;
+        str_append(buf, pos, sizeof(buf), "OFF");
+        hero_col = COL_DIM;
+    } else if (alt_slot == 0) {
+        pos = 0;
+        str_append(buf, pos, sizeof(buf), "SAME");
     } else {
-        pos = str_append(buf, pos, sizeof(buf), "P");
-        pos = int_append(buf, pos, sizeof(buf), v.bass_slot);
-        pos = str_append(buf, pos, sizeof(buf), " ");
-        str_append(buf, pos, sizeof(buf), LOTUS_BASS_NAMES[v.bass_mode]);
+        pos = 0;
+        pos = str_append(buf, pos, sizeof(buf), "PATCH ");
+        int_append(buf, pos, sizeof(buf), alt_slot);
     }
-    p.text(p.ctx, ui_text_center_x(buf, 3), 46, buf, COL_WHITE, 3);
+    p.text(p.ctx, ui_text_center_x(buf, 4), 48, buf, hero_col, 4);
 
-    draw_patch_strip(p, 98, (v.bass_mode == BASS_OFF) ? 0 : v.bass_slot, v.live_sound, COL_RED, "OFF");
+    // 4. Floating Centered 9-Slot Patch Strip (S 1..8)
+    for (int i = 0; i < 9; ++i) {
+        int sx = 66 + i * 40;
+        int is_sel = (alt != ALT_OFF && alt_slot == i);
+        int is_live = (i > 0 && (i - 1) == v.live_sound);
+        unsigned lbl_col = is_sel ? COL_WHITE : (is_live ? COL_BLUE_HI : COL_DIM);
+        p.text(p.ctx, sx + 9, 108, SLOT_LABELS[i], lbl_col, 2);
+        if (is_sel) {
+            unsigned bar_col = (i == 0 || is_live) ? COL_BLUE_HI : COL_RED_HI;
+            p.box(p.ctx, sx, 130, 28, 8, bar_col);
+        } else {
+            p.box(p.ctx, sx, 134, 28, 4, COL_DIVIDER);
+        }
+        if (is_live) {
+            p.box(p.ctx, sx + 8, 144, 12, 2, (alt == ALT_OFF) ? COL_BLUE : COL_BLUE_HI);
+        }
+    }
 
-    static const char* const BASS_OPTS[4] = { "SLASH", "ROOT", "R+5", "SOLO" };
-    for (int i = 0; i < 4; ++i) {
-        int ox = 24 + i * 110;
-        int sel = (v.bass_mode == (i + 1));
-        draw_hairline_box(p, ox, 168, 102, 28, sel ? COL_RED : COL_PANEL, sel ? COL_WHITE : COL_DIVIDER);
-        int tw = ui_strlen(BASS_OPTS[i]) * 12;
-        p.text(p.ctx, ox + ((102 - tw) >> 1), 174, BASS_OPTS[i], sel ? COL_WHITE : COL_DIM, 2);
+    // 5. Single Centered Bottom Shift Row
+    pos = 0;
+    if (alt == ALT_BASS) {
+        pos = str_append(buf, pos, sizeof(buf), "MODE:");
+        pos = str_append(buf, pos, sizeof(buf), LOTUS_BASS_NAMES[clamp_i(v.bass_mode, 0, BASS_MODE_COUNT - 1)]);
+        str_append(buf, pos, sizeof(buf), "  ALT:BASS");
+    } else if (alt == ALT_BOTH) {
+        pos = str_append(buf, pos, sizeof(buf), "MODE:");
+        pos = str_append(buf, pos, sizeof(buf), LOTUS_BASS_NAMES[clamp_i(v.bass_mode, 0, BASS_MODE_COUNT - 1)]);
+        str_append(buf, pos, sizeof(buf), "  ALT:B+L");
+    } else if (alt == ALT_LEAD) {
+        pos = str_append(buf, pos, sizeof(buf), "RH:");
+        if (v.rh_mode == RH_SCALE) {
+            pos = str_append(buf, pos, sizeof(buf), LOTUS_SCALE_NAMES[scale_id_for_set(v.set_idx, v.key_minor)]);
+        } else {
+            pos = str_append(buf, pos, sizeof(buf), LOTUS_RH_NAMES[clamp_i(v.rh_mode, 0, RH_COUNT - 1)]);
+        }
+        str_append(buf, pos, sizeof(buf), "  ALT:LEAD");
+    } else {
+        str_append(buf, pos, sizeof(buf), "ALT:OFF");
+    }
+
+    int pill_w = 66;
+    int tw = ui_strlen(buf) * 12 - 2;
+    int total_w = pill_w + 12 + tw;
+    int gx = (LOTUS_SCREEN_W - total_w) >> 1;
+    if (sh) {
+        p.box(p.ctx, gx, 182, pill_w, 20, COL_WHITE);
+        p.text(p.ctx, gx + 4, 185, "SHIFT", COL_BG, 2);
+        p.text(p.ctx, gx + pill_w + 12, 185, buf, COL_WHITE, 2);
+    } else {
+        draw_hairline_box(p, gx, 182, pill_w, 20, COL_BG, COL_RED_HI);
+        p.text(p.ctx, gx + 4, 185, "SHIFT", COL_RED_HI, 2);
+        p.text(p.ctx, gx + pill_w + 12, 185, buf, COL_RED_HI, 2);
     }
 }
 
@@ -611,11 +644,7 @@ static inline void draw_tab_map(const LotusPainter& p, const LotusVisualState& v
 
     p.text(p.ctx, 64, 6, set.name, COL_OCHRE_HI, 2);
 
-    pos = 0;
-    pos = str_append(buf, pos, sizeof(buf), "V");
-    if (v.voicing > 0) pos = str_append(buf, pos, sizeof(buf), "+");
-    int_append(buf, pos, sizeof(buf), v.voicing);
-    p.text(p.ctx, 224, 6, buf, COL_GREY_HI, 2);
+    p.text(p.ctx, 224, 6, LOTUS_VOICING_SHORT[clamp_i(v.voicing, 0, VOI_COUNT - 1)], COL_GREY_HI, 2);
 
     p.text(p.ctx, 274, 6, bank_offset ? "B:B" : "B:A", COL_OCHRE_HI, 2);
 
@@ -667,6 +696,20 @@ static inline void draw_tab_map(const LotusPainter& p, const LotusVisualState& v
     draw_tab_footer(p, TAB_MAP);
 }
 
+static inline void draw_feel_bar(const LotusPainter& p, int sx, int y, int w, int h, unsigned col) {
+    if (sx < 14) { w -= (14 - sx); sx = 14; }
+    if (sx >= 270 || w <= 0) return;
+    if (sx + w > 270) w = 270 - sx;
+    p.box(p.ctx, sx, y, w, h, col);
+}
+
+static inline void draw_feel_slop(const LotusPainter& p, int sx, int ry, int slop) {
+    if (slop <= 0) return;
+    int jx = sx - 2;
+    int jw = (slop >> 3) + 2;
+    draw_feel_bar(p, jx, ry + 3, jw, 4, COL_GREY_HI);
+}
+
 static inline void draw_tab_feel(const LotusPainter& p, const LotusVisualState& v) {
     // T3 FEEL: Enc1=Playstyle (BLUE), Enc2=Gap/Rate (OCHRE), Enc3=Slop (GREY), Enc4=Latch (RED)
     p.text(p.ctx, 12, 8, "FEEL", COL_WHITE, 2);
@@ -674,42 +717,179 @@ static inline void draw_tab_feel(const LotusPainter& p, const LotusVisualState& 
     p.text(p.ctx, 466 - pw, 8, LOTUS_PERF_NAMES[v.perform], COL_BLUE_HI, 2);
     p.box(p.ctx, 12, 28, 456, 1, COL_DIVIDER);
 
+    static const int GAP_FRAC[RATE_COUNT]    = { 16, 28, 42, 60, 82, 104, 128 };
+    static const int SLOP_OFF[6]             = { 0, 5, 2, 7, 3, 6 };
+    static const int STRUM_MAX_STEP[7]       = { 0, 0, 216, 108, 72, 54, 43 };
+    static const int STRUM_BAR_W[7]          = { 0, 256, 40, 40, 40, 40, 41 };
+    static const int UD_MAX_STEP[7]          = { 0, 0, 114, 57, 38, 29, 24 };
+    static const int UD_BAR_W[7]             = { 0, 256, 28, 28, 28, 24, 16 };
+    static const int HARP1_MAX_STEP[7]       = { 0, 228, 76, 46, 33, 26, 22 };
+    static const int HARP1_BAR_W[7]          = { 0, 28, 28, 26, 25, 22, 14 };
+    static const int HARPUD_MAX_STEP[7]      = { 0, 114, 38, 24, 17, 13, 11 };
+    static const int HARPUD_BAR_W[7]         = { 0, 28, 28, 16, 18, 22, 14 };
+    static const int ARP1_MAX_STEP[7]        = { 0, 76, 228, 114, 76, 57, 46 };
+    static const int ARP1_BAR_W[7]           = { 0, 28, 28, 28, 28, 28, 26 };
+
     int rows = v.active_count > 0 ? v.active_count : 4;
     if (rows > 6) rows = 6;
     int is_arp = (v.perform == PERF_ARP_UP || v.perform == PERF_ARP_DN || v.perform == PERF_ARP_UD);
-    int is_ud = (v.perform == PERF_STRUM_UD || v.perform == PERF_HARP_UD || v.perform == PERF_ARP_UD);
     int r_idx = clamp_i(v.rate_idx, 0, RATE_COUNT - 1);
-    int step_px = 8 + (r_idx << 2);
-    int ud_step_px = 6 + (r_idx << 1);
+    int frac = GAP_FRAC[r_idx];
 
+    // Horizontal track hairlines
     for (int i = 0; i < rows; ++i) {
         int ry = 46 + i * 24;
         p.box(p.ctx, 14, ry + 5, 256, 1, COL_DIVIDER);
-        int start_x = 18;
-        if (v.perform == PERF_STRUM_DN || v.perform == PERF_STRUM_ALT || v.perform == PERF_HARP_UP || v.perform == PERF_ARP_UP) {
-            start_x += i * step_px;
-        } else if (v.perform == PERF_STRUM_UP || v.perform == PERF_HARP_DN || v.perform == PERF_ARP_DN) {
-            start_x += (rows - 1 - i) * step_px;
-        } else if (is_ud) {
-            start_x += i * ud_step_px;
-        }
+    }
 
-        if (start_x > 258) start_x = 258;
-        int bar_w = (is_arp || v.perform == PERF_PULSE) ? 26 : (is_ud ? 30 : 66);
-        if (start_x + bar_w > 270) bar_w = 270 - start_x;
-        unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
-        p.box(p.ctx, start_x, ry, bar_w, 10, col);
-        if (is_ud && i < rows - 1) {
-            int ret_x = 18 + ((rows * 2 - 2 - i) * ud_step_px);
-            int ret_w = is_arp ? 26 : 30;
-            if (ret_x < 266) {
-                if (ret_x + ret_w > 270) ret_w = 270 - ret_x;
-                p.box(p.ctx, ret_x, ry, ret_w, 10, col);
+    if (v.perform == PERF_BLOCK) {
+        for (int i = 0; i < rows; ++i) {
+            int ry = 46 + i * 24;
+            unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
+            int sx = 14 + (v.slop > 0 ? ((SLOP_OFF[i] * v.slop) >> 5) : 0);
+            int bw = 270 - sx;
+            draw_feel_bar(p, sx, ry, bw, 10, col);
+            if (v.slop > 0) {
+                int jw = (v.slop >> 3) + 2;
+                draw_feel_bar(p, sx, ry + 3, jw, 4, COL_GREY_HI);
             }
         }
-        if (v.slop > 0) {
-            int jw = (v.slop >> 3) + 2;
-            p.box(p.ctx, start_x - 2, ry + 3, jw, 4, COL_GREY_HI);
+    } else if (v.perform == PERF_STRUM_DN || v.perform == PERF_STRUM_UP || v.perform == PERF_STRUM_ALT) {
+        int step = (rows > 1) ? ((STRUM_MAX_STEP[rows] * frac) >> 7) : 0;
+        if (rows > 1 && step < 4) step = 4;
+        int bw = STRUM_BAR_W[rows];
+        for (int i = 0; i < rows; ++i) {
+            int ry = 46 + i * 24;
+            unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
+            if (v.perform == PERF_STRUM_ALT) {
+                int gx = 14 + (rows - 1 - i) * step;
+                draw_feel_bar(p, gx, ry + 3, bw, 4, COL_BLUE);
+            }
+            int s = (v.perform == PERF_STRUM_UP) ? (rows - 1 - i) : i;
+            int sx = 14 + s * step;
+            draw_feel_bar(p, sx, ry, bw, 10, col);
+            draw_feel_slop(p, sx, ry, v.slop);
+        }
+    } else if (v.perform == PERF_STRUM_UD) {
+        int step = (rows > 1) ? ((UD_MAX_STEP[rows] * frac) >> 7) : 0;
+        if (rows > 1 && step < 4) step = 4;
+        int max_bw = UD_BAR_W[rows];
+        int bw = (rows > 1) ? clamp_i((step << 1) - 2, 5, max_bw) : 256;
+        for (int i = 0; i < rows; ++i) {
+            int ry = 46 + i * 24;
+            unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
+            int sx = 14 + i * step;
+            draw_feel_bar(p, sx, ry, bw, 10, col);
+            if (i < rows - 1) {
+                int rx = 14 + ((rows * 2 - 2 - i) * step);
+                draw_feel_bar(p, rx, ry, bw, 10, col);
+            }
+            draw_feel_slop(p, sx, ry, v.slop);
+        }
+    } else if (v.perform == PERF_HARP_UP || v.perform == PERF_HARP_DN) {
+        int step = (HARP1_MAX_STEP[rows] * frac) >> 7;
+        if (step < 3) step = 3;
+        int max_bw = HARP1_BAR_W[rows];
+        int bw = clamp_i(rows * step - 2, 5, max_bw);
+        int total_hits = rows << 1;
+        for (int s = 0; s < total_hits; ++s) {
+            int m = (v.perform == PERF_HARP_DN) ? (total_hits - 1 - s) : s;
+            int oct2 = (m >= rows) ? 1 : 0;
+            int row = oct2 ? (m - rows) : m;
+            int ry = 46 + row * 24;
+            int sx = 14 + s * step;
+            unsigned col = (v.spark_age[row] < 6) ? COL_WHITE : COL_BLUE_HI;
+            if (oct2) {
+                draw_feel_bar(p, sx, ry + 2, bw, 6, COL_BLUE);
+            } else {
+                draw_feel_bar(p, sx, ry, bw, 10, col);
+                draw_feel_slop(p, sx, ry, v.slop);
+            }
+        }
+    } else if (v.perform == PERF_HARP_UD) {
+        int step = (HARPUD_MAX_STEP[rows] * frac) >> 7;
+        if (step < 2) step = 2;
+        int max_bw = HARPUD_BAR_W[rows];
+        int bw = clamp_i((step << 1) - 1, 3, max_bw);
+        int seq_len = rows << 1;
+        int total_hits = (rows << 2) - 1;
+        for (int s = 0; s < total_hits; ++s) {
+            int m = (s < seq_len) ? s : (total_hits - 1 - s);
+            int oct2 = (m >= rows) ? 1 : 0;
+            int row = oct2 ? (m - rows) : m;
+            int ry = 46 + row * 24;
+            int sx = 14 + s * step;
+            unsigned col = (v.spark_age[row] < 6) ? COL_WHITE : COL_BLUE_HI;
+            if (oct2) {
+                draw_feel_bar(p, sx, ry + 2, bw, 6, COL_BLUE);
+            } else {
+                draw_feel_bar(p, sx, ry, bw, 10, col);
+                if (s < rows) draw_feel_slop(p, sx, ry, v.slop);
+            }
+        }
+    } else if (v.perform == PERF_ARP_UP || v.perform == PERF_ARP_DN) {
+        int step = (ARP1_MAX_STEP[rows] * frac) >> 7;
+        if (step < 4) step = 4;
+        int bw = clamp_i(step - (step >> 3), 6, ARP1_BAR_W[rows]);
+        if (rows == 1) {
+            unsigned col = (v.spark_age[0] < 6) ? COL_WHITE : COL_BLUE_HI;
+            for (int k = 0; k < 4; ++k) {
+                int sx = 14 + k * step;
+                draw_feel_bar(p, sx, 46, bw, 10, col);
+                if (k == 0) draw_feel_slop(p, sx, 46, v.slop);
+            }
+        } else {
+            for (int i = 0; i < rows; ++i) {
+                int ry = 46 + i * 24;
+                unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
+                int s = (v.perform == PERF_ARP_DN) ? (rows - 1 - i) : i;
+                int sx = 14 + s * step;
+                draw_feel_bar(p, sx, ry, bw, 10, col);
+                draw_feel_slop(p, sx, ry, v.slop);
+            }
+        }
+    } else if (v.perform == PERF_ARP_UD) {
+        if (rows == 1) {
+            int step = (76 * frac) >> 7;
+            if (step < 4) step = 4;
+            int bw = clamp_i(step - (step >> 3), 6, 28);
+            unsigned col = (v.spark_age[0] < 6) ? COL_WHITE : COL_BLUE_HI;
+            for (int k = 0; k < 4; ++k) {
+                int sx = 14 + k * step;
+                draw_feel_bar(p, sx, 46, bw, 10, col);
+                if (k == 0) draw_feel_slop(p, sx, 46, v.slop);
+            }
+        } else {
+            int step = (UD_MAX_STEP[rows] * frac) >> 7;
+            if (step < 4) step = 4;
+            int bw = clamp_i(step - (step >> 3), 6, UD_BAR_W[rows]);
+            for (int i = 0; i < rows; ++i) {
+                int ry = 46 + i * 24;
+                unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
+                int sx = 14 + i * step;
+                draw_feel_bar(p, sx, ry, bw, 10, col);
+                if (i < rows - 1) {
+                    int rx = 14 + ((rows * 2 - 2 - i) * step);
+                    draw_feel_bar(p, rx, ry, bw, 10, col);
+                }
+                draw_feel_slop(p, sx, ry, v.slop);
+            }
+        }
+    } else { // PERF_PULSE
+        int step = (76 * frac) >> 7;
+        if (step < 6) step = 6;
+        int bw = clamp_i(step - (step >> 2), 6, 28);
+        for (int i = 0; i < rows; ++i) {
+            int ry = 46 + i * 24;
+            unsigned col = (v.spark_age[i] < 6) ? COL_WHITE : COL_BLUE_HI;
+            for (int k = 0; k < 4; ++k) {
+                int off_idx = i + k;
+                if (off_idx >= 6) off_idx -= 6;
+                int ox = (v.slop > 0) ? ((SLOP_OFF[off_idx] * v.slop) >> 6) : 0;
+                int sx = 14 + k * step + ox;
+                draw_feel_bar(p, sx, ry, bw, 10, col);
+                if (k == 0) draw_feel_slop(p, sx, ry, v.slop);
+            }
         }
     }
 
@@ -764,78 +944,198 @@ static inline void draw_tab_bass(const LotusPainter& p, const LotusVisualState& 
     char buf[32];
     int pos = 0;
 
-    p.text(p.ctx, 14, 6, "INST", COL_WHITE, 2);
-    pos = 0;
-    pos = str_append(buf, pos, sizeof(buf), "CHORD:P");
-    int_append(buf, pos, sizeof(buf), v.live_sound + 1);
-    p.text(p.ctx, 148, 6, buf, COL_BLUE_HI, 2);
+    // Minimal Header: Title + concise live routing summary
+    p.text(p.ctx, 12, 6, "INST", COL_WHITE, 2);
+    int alt = clamp_i(v.alt_engine, 0, ALT_COUNT - 1);
+    int alt_slot = 0;
+    if (alt == ALT_BASS || alt == ALT_BOTH) alt_slot = v.bass_slot;
+    else if (alt == ALT_LEAD) alt_slot = v.lead_slot;
 
     pos = 0;
-    pos = str_append(buf, pos, sizeof(buf), "VOI ");
-    if (v.voicing == 0) str_append(buf, pos, sizeof(buf), "0");
-    else {
-        if (v.voicing > 0) pos = str_append(buf, pos, sizeof(buf), "+");
-        pos = int_append(buf, pos, sizeof(buf), v.voicing);
-    }
-    str_append(buf, pos, sizeof(buf), v.smart_lead ? " AUTO" : " DIAL");
-    int vw = ui_strlen(buf) * 12;
-    p.text(p.ctx, 466 - vw, 6, buf, COL_RED_HI, 2);
-    p.box(p.ctx, 14, 24, 452, 1, COL_DIVIDER);
-
-    // Row 1 (Enc 1 Blue): Chord Notes (SET, 3..8)
-    p.text(p.ctx, 14, 34, "NOTES", COL_BLUE_HI, 2);
-    int set_sel = (v.chord_notes <= 0);
-    draw_hairline_box(p, 84, 29, 52, 24, set_sel ? COL_BLUE : COL_PANEL, set_sel ? COL_WHITE : COL_DIVIDER);
-    p.text(p.ctx, 92, 34, "SET", set_sel ? COL_WHITE : COL_DIM, 2);
-    char nstr[2];
-    nstr[1] = '\0';
-    for (int n = LOTUS_CHORD_NOTES_MIN; n <= LOTUS_CHORD_NOTES_MAX; ++n) {
-        int bx = 144 + (n - LOTUS_CHORD_NOTES_MIN) * 54;
-        int sel = (v.chord_notes == n);
-        draw_hairline_box(p, bx, 29, 48, 24, sel ? COL_BLUE : COL_PANEL, sel ? COL_WHITE : COL_DIVIDER);
-        nstr[0] = (char)('0' + n);
-        p.text(p.ctx, bx + 18, 34, nstr, sel ? COL_WHITE : COL_DIM, 2);
-    }
-
-    // Row 2 (Enc 2 Ochre): Bass mode (turn) + Bass patch 1..8 (click)
-    pos = 0;
-    pos = str_append(buf, pos, sizeof(buf), "BASS ");
-    str_append(buf, pos, sizeof(buf), LOTUS_BASS_NAMES[v.bass_mode]);
-    p.text(p.ctx, 14, 62, buf, (v.bass_mode != BASS_OFF) ? COL_OCHRE_HI : COL_DIM, 2);
-
-    pos = 0;
-    if (v.bass_active && v.bass_pitch > 0) {
-        pos = str_append(buf, pos, sizeof(buf), LOTUS_NOTE_NAMES[mod12(v.bass_pitch)]);
-        pos = int_append(buf, pos, sizeof(buf), div12_floor(v.bass_pitch) - 1);
-        pos = str_append(buf, pos, sizeof(buf), " P");
+    if (alt == ALT_OFF) {
+        pos = str_append(buf, pos, sizeof(buf), "CHORD:P");
+        int_append(buf, pos, sizeof(buf), v.live_sound + 1);
     } else {
         pos = str_append(buf, pos, sizeof(buf), "P");
+        pos = int_append(buf, pos, sizeof(buf), v.live_sound + 1);
+        pos = str_append(buf, pos, sizeof(buf), " + ");
+        pos = str_append(buf, pos, sizeof(buf), LOTUS_ALT_NAMES[alt]);
+        if (alt_slot == 0) {
+            str_append(buf, pos, sizeof(buf), ":SAME");
+        } else {
+            pos = str_append(buf, pos, sizeof(buf), ":P");
+            int_append(buf, pos, sizeof(buf), alt_slot);
+        }
     }
-    int_append(buf, pos, sizeof(buf), v.bass_slot);
-    int brw = ui_strlen(buf) * 12;
-    p.text(p.ctx, 466 - brw, 62, buf, (v.bass_mode != BASS_OFF) ? COL_OCHRE_HI : COL_GREY, 2);
-    draw_patch_strip(p, 85, (v.bass_mode == BASS_OFF) ? 0 : v.bass_slot, v.live_sound, COL_OCHRE, "OFF");
+    int hw = ui_strlen(buf) * 12;
+    p.text(p.ctx, 468 - hw, 6, buf, (alt == ALT_OFF) ? COL_DIM : COL_WHITE, 2);
+    p.box(p.ctx, 12, 26, 456, 1, COL_DIVIDER);
 
-    // Row 3 (Enc 3 Grey): Right-Hand Sound (turn: LIVE / P1..P8) + RH Mode (click: 24-CHORD / MELODY / SCALE)
-    pos = 0;
-    pos = str_append(buf, pos, sizeof(buf), "RH ");
-    if (v.rh_mode == RH_SCALE) {
-        str_append(buf, pos, sizeof(buf), LOTUS_SCALE_NAMES[scale_id_for_set(v.set_idx, v.key_minor)]);
-    } else {
-        str_append(buf, pos, sizeof(buf), LOTUS_RH_NAMES[v.rh_mode]);
-    }
-    p.text(p.ctx, 14, 126, buf, COL_GREY_HI, 2);
+    // 4 Equal Vertical Encoder Cards (108x158, 8px gutter)
+    static const int CARD_W = 108;
+    static const int CARD_Y = 34;
+    static const int CARD_H = 158;
+    static const int CARD_X[4] = { 12, 128, 244, 360 };
+    static const unsigned CARD_ACC[4] = { COL_BLUE_HI, COL_OCHRE_HI, COL_GREY_HI, COL_RED_HI };
 
-    pos = 0;
-    if (v.lead_slot == 0) {
-        str_append(buf, pos, sizeof(buf), "LIVE");
-    } else {
-        pos = str_append(buf, pos, sizeof(buf), "P");
-        int_append(buf, pos, sizeof(buf), v.lead_slot);
+    for (int i = 0; i < 4; ++i) {
+        draw_hairline_box(p, CARD_X[i], CARD_Y, CARD_W, CARD_H, COL_PANEL, COL_DIVIDER);
+        p.box(p.ctx, CARD_X[i], CARD_Y, CARD_W, 3, CARD_ACC[i]);
     }
-    int lrw = ui_strlen(buf) * 12;
-    p.text(p.ctx, 466 - lrw, 126, buf, COL_GREY_HI, 2);
-    draw_patch_strip(p, 149, v.lead_slot, v.live_sound, COL_GREY_FILL, "LIVE");
+
+    // ---- Col 1 (Blue): NOTES ----
+    {
+        int cx = CARD_X[0];
+        p.text(p.ctx, ui_card_center_x(cx, CARD_W, "NOTES", 2), 44, "NOTES", COL_BLUE_HI, 2);
+        int active_bar = 0;
+        if (v.chord_notes <= 0) {
+            p.text(p.ctx, ui_card_center_x(cx, CARD_W, "SET", 3), 74, "SET", COL_WHITE, 3);
+        } else {
+            int cn = clamp_i(v.chord_notes, LOTUS_CHORD_NOTES_MIN, LOTUS_CHORD_NOTES_MAX);
+            active_bar = cn - 2; // 1..6
+            buf[0] = (char)('0' + cn);
+            buf[1] = '\0';
+            p.text(p.ctx, ui_card_center_x(cx, CARD_W, buf, 4), 70, buf, COL_WHITE, 4);
+        }
+        // 7 ascending density bars (SET, 3..8) bottom-aligned at y=144
+        for (int i = 0; i < 7; ++i) {
+            int bh = 10 + i * 3;
+            int bx = 26 + i * 12;
+            int by = 144 - bh;
+            unsigned bc = (i == active_bar) ? COL_WHITE : ((i < active_bar) ? COL_BLUE_HI : COL_DIVIDER);
+            p.box(p.ctx, bx, by, 8, bh, bc);
+        }
+        draw_hairline_box(p, 22, 158, 88, 24, v.latch ? COL_BLUE : COL_BG, v.latch ? COL_WHITE : COL_DIVIDER);
+        p.text(p.ctx, ui_card_center_x(22, 88, "LATCH", 2), 163, "LATCH", v.latch ? COL_WHITE : COL_DIM, 2);
+    }
+
+    // ---- Col 2 (Ochre): ALT ENGINE ----
+    {
+        int cx = CARD_X[1];
+        p.text(p.ctx, ui_card_center_x(cx, CARD_W, "ALT", 2), 44, "ALT", COL_OCHRE_HI, 2);
+        const char* alt_lbl = LOTUS_ALT_NAMES[alt];
+        p.text(p.ctx, ui_card_center_x(cx, CARD_W, alt_lbl, 3), 74, alt_lbl, COL_WHITE, 3);
+
+        // 2-engine routing graphic (y=110..144)
+        draw_hairline_box(p, 144, 116, 18, 18, COL_BLUE, COL_BLUE_HI);
+        unsigned wire_col = (alt != ALT_OFF) ? COL_OCHRE_HI : COL_DIVIDER;
+        p.box(p.ctx, 162, 125, (alt == ALT_BOTH) ? 28 : 34, 2, wire_col);
+        if (alt == ALT_OFF) {
+            draw_hairline_box(p, 196, 116, 18, 18, COL_PANEL_ALT, COL_DIVIDER);
+        } else if (alt == ALT_BASS) {
+            draw_hairline_box(p, 196, 124, 18, 14, COL_OCHRE, COL_OCHRE_HI);
+        } else if (alt == ALT_LEAD) {
+            draw_hairline_box(p, 196, 110, 18, 14, COL_OCHRE, COL_OCHRE_HI);
+        } else {
+            p.box(p.ctx, 190, 115, 2, 18, COL_OCHRE_HI);
+            p.box(p.ctx, 192, 115, 4, 2, COL_OCHRE_HI);
+            p.box(p.ctx, 192, 131, 4, 2, COL_OCHRE_HI);
+            draw_hairline_box(p, 196, 110, 18, 11, COL_OCHRE, COL_OCHRE_HI);
+            draw_hairline_box(p, 196, 127, 18, 11, COL_OCHRE, COL_OCHRE_HI);
+        }
+
+        // 4-mode indicator pips
+        for (int i = 0; i < ALT_COUNT; ++i) {
+            p.box(p.ctx, 140 + i * 22, 166, 18, 6, (i == alt) ? COL_OCHRE_HI : COL_DIVIDER);
+        }
+    }
+
+    // ---- Col 3 (Grey): ACTIVE ALT MODE ----
+    {
+        int cx = CARD_X[2];
+        static const char* const SUB_HDR[ALT_COUNT] = { "RH", "BASS", "LEAD", "B+L" };
+        static const char* const RH_HERO[RH_COUNT]  = { "24CH", "MEL", "SCALE" };
+        static const char* const RH_TAG[RH_COUNT]   = { "RH 24", "RH ML", "RH SC" };
+
+        p.text(p.ctx, ui_card_center_x(cx, CARD_W, SUB_HDR[alt], 2), 44, SUB_HDR[alt], COL_GREY_HI, 2);
+        const char* hero = (alt == ALT_BASS || alt == ALT_BOTH)
+            ? LOTUS_BASS_NAMES[clamp_i(v.bass_mode, 0, BASS_MODE_COUNT - 1)]
+            : RH_HERO[clamp_i(v.rh_mode, 0, RH_COUNT - 1)];
+        p.text(p.ctx, ui_card_center_x(cx, CARD_W, hero, 3), 74, hero, COL_WHITE, 3);
+
+        // Minimal mode bar track
+        if (alt == ALT_BASS || alt == ALT_BOTH) {
+            for (int i = 0; i < BASS_MODE_COUNT; ++i) {
+                p.box(p.ctx, 255 + i * 18, 126, 14, 8, (i == v.bass_mode) ? COL_WHITE : COL_DIVIDER);
+            }
+        } else {
+            for (int i = 0; i < RH_COUNT; ++i) {
+                p.box(p.ctx, 256 + i * 30, 126, 24, 8, (i == v.rh_mode) ? COL_WHITE : COL_DIVIDER);
+            }
+        }
+
+        // Bottom pill
+        pos = 0;
+        int filled = 0;
+        if (alt == ALT_BOTH) {
+            str_append(buf, pos, sizeof(buf), RH_TAG[clamp_i(v.rh_mode, 0, RH_COUNT - 1)]);
+            filled = 1;
+        } else if (alt == ALT_BASS) {
+            if (v.bass_active && v.bass_pitch > 0) {
+                pos = str_append(buf, pos, sizeof(buf), LOTUS_NOTE_NAMES[mod12(v.bass_pitch)]);
+                int_append(buf, pos, sizeof(buf), div12_floor(v.bass_pitch) - 1);
+            } else {
+                str_append(buf, pos, sizeof(buf), "MODE");
+            }
+        } else {
+            if (v.rh_mode == RH_SCALE) {
+                str_append(buf, pos, sizeof(buf), LOTUS_SCALE_NAMES[scale_id_for_set(v.set_idx, v.key_minor)]);
+            } else if (v.rh_mode == RH_MELODY) {
+                str_append(buf, pos, sizeof(buf), "LOCK");
+            } else {
+                str_append(buf, pos, sizeof(buf), "24-CH");
+            }
+        }
+        draw_hairline_box(p, 254, 158, 88, 24, filled ? COL_GREY_FILL : COL_BG, filled ? COL_WHITE : COL_DIVIDER);
+        p.text(p.ctx, ui_card_center_x(254, 88, buf, 2), 163, buf, filled ? COL_WHITE : COL_GREY_HI, 2);
+    }
+
+    // ---- Col 4 (Red): SYNTH PATCH (SAME, P1..P8) ----
+    {
+        int cx = CARD_X[3];
+        p.text(p.ctx, ui_card_center_x(cx, CARD_W, "PATCH", 2), 44, "PATCH", COL_RED_HI, 2);
+
+        if (alt == ALT_OFF) {
+            p.text(p.ctx, ui_card_center_x(cx, CARD_W, "---", 3), 74, "---", COL_DIM, 3);
+        } else if (alt_slot == 0) {
+            p.text(p.ctx, ui_card_center_x(cx, CARD_W, "SAME", 3), 74, "SAME", COL_WHITE, 3);
+        } else {
+            pos = 0;
+            pos = str_append(buf, pos, sizeof(buf), "P");
+            int_append(buf, pos, sizeof(buf), alt_slot);
+            p.text(p.ctx, ui_card_center_x(cx, CARD_W, buf, 4), 70, buf, COL_WHITE, 4);
+        }
+
+        // 8 crisp vertical synth-slot bars (live chord underlined Blue)
+        for (int s = 0; s < 8; ++s) {
+            int sx = 371 + s * 11;
+            int is_live = (s == v.live_sound);
+            int is_sel = (alt != ALT_OFF && alt_slot == (s + 1));
+            int is_same = (alt != ALT_OFF && alt_slot == 0 && is_live);
+            unsigned fill = COL_PANEL_ALT;
+            unsigned border = COL_DIVIDER;
+            if (is_same || (is_sel && is_live)) {
+                fill = COL_BLUE_HI;
+                border = COL_BLUE_HI;
+            } else if (is_sel) {
+                fill = COL_RED_HI;
+                border = COL_RED_HI;
+            }
+            draw_hairline_box(p, sx, 118, 9, 16, fill, border);
+            if (is_live) {
+                p.box(p.ctx, sx, 137, 9, 3, COL_BLUE_HI);
+            }
+        }
+
+        int is_shared = (alt != ALT_OFF && (alt_slot == 0 || (alt_slot - 1) == v.live_sound));
+        int is_extra = (alt != ALT_OFF && !is_shared);
+        const char* badge = (alt == ALT_OFF) ? "OFF" : (is_shared ? "SHARED" : "EXTRA");
+        unsigned pfill = is_extra ? COL_RED : (is_shared ? COL_PANEL_ALT : COL_BG);
+        unsigned pborder = is_extra ? COL_WHITE : (is_shared ? COL_BLUE_HI : COL_DIVIDER);
+        unsigned ptxt = is_extra ? COL_WHITE : (is_shared ? COL_BLUE_HI : COL_DIM);
+        draw_hairline_box(p, 370, 158, 88, 24, pfill, pborder);
+        p.text(p.ctx, ui_card_center_x(370, 88, badge, 2), 163, badge, ptxt, 2);
+    }
 
     draw_tab_footer(p, TAB_INST);
 }
@@ -848,13 +1148,9 @@ static inline void render_lotus_ui(const LotusPainter& p, const LotusVisualState
         draw_tab_feel(p, v);
     } else if (v.active_tab == TAB_BASS) {
         draw_tab_bass(p, v);
-    } else if (v.active_menu == MENU_LEAD) {
+    } else if (v.active_menu == MENU_ALT) {
         LotusVisualState mv = v;
-        mv.focus_kind = FOCUS_LEAD;
-        draw_focus_overlay(p, mv);
-    } else if (v.active_menu == MENU_BASS) {
-        LotusVisualState mv = v;
-        mv.focus_kind = FOCUS_BASS;
+        mv.focus_kind = FOCUS_ALT;
         draw_focus_overlay(p, mv);
     } else if (v.focus_kind != FOCUS_NONE) {
         draw_focus_overlay(p, v);
