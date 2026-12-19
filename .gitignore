@@ -1,0 +1,6 @@
+build/
+out/
+*.pack
+open-field/
+.DS_Store
+tests/lotus_test

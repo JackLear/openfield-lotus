@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>LOTUS — OP-1 Field Orchid Sequencer Simulator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111316;
+      --chassis: #24272c;
+      --chassis-edge: #353941;
+      --well: #16181c;
+      --text: #eef0f4;
+      --muted: #8c93a0;
+      --blue: #3c6087;
+      --blue-hi: #6ea8e5;
+      --ochre: #8a653c;
+      --ochre-hi: #d99e58;
+      --grey: #a2a4a6;
+      --grey-hi: #e0e2e5;
+      --red: #e52817;
+      --red-hi: #ff5645;
+      --key-w: #d8dce2;
+      --key-w-active: #d99e58;
+      --key-b: #1a1c20;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: radial-gradient(circle at top, #1d2026 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      user-select: none;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .studio-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--well);
+      border: 1px solid var(--chassis-edge);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .studio-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .studio-bar select,
+    .studio-bar input[type="range"] {
+      accent-color: var(--ochre-hi);
+      background: var(--chassis);
+      color: var(--text);
+      border: 1px solid var(--chassis-edge);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-family: inherit;
+      font-size: 11px;
+    }
+
+    .hardware {
+      width: 100%;
+      max-width: 1040px;
+      background: linear-gradient(180deg, #2d3138 0%, var(--chassis) 100%);
+      border: 1px solid var(--chassis-edge);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .upper-deck {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .upper-deck { grid-template-columns: 1fr; }
+    }
+
+    .screen-bezel {
+      background: #060708;
+      border: 2px solid #0e1013;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    canvas#op1f-screen {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 480 / 224;
+      image-rendering: pixelated;
+      background: #000;
+      border-radius: 4px;
+      display: block;
+    }
+
+    canvas#op1f-screen.real-size {
+      width: 55mm;
+      margin: 22px auto;
+    }
+
+    .fn-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .hw-btn {
+      background: #1b1e23;
+      color: var(--text);
+      border: 1px solid #353942;
+      border-radius: 6px;
+      padding: 8px 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.06s ease, background-color 0.1s ease, border-color 0.1s ease;
+      text-align: center;
+    }
+
+    .hw-btn:hover { border-color: #5b6270; }
+    .hw-btn:active { transform: translateY(1px); }
+    .hw-btn[aria-pressed="true"] {
+      background: var(--ochre);
+      border-color: var(--ochre-hi);
+      color: #fff;
+    }
+    .hw-btn.seq-btn[aria-pressed="true"] {
+      background: var(--red);
+      border-color: var(--red-hi);
+    }
+    .hw-btn.tab-btn[aria-pressed="true"] {
+      background: #e9ecf2;
+      color: #111;
+      border-color: #fff;
+    }
+
+    .encoders-panel {
+      background: var(--well);
+      border: 1px solid var(--chassis-edge);
+      border-radius: 10px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .encoder-card {
+      background: #1b1e23;
+      border: 1px solid #2d313a;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .knob-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid #3c414d;
+      background: #252930;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .step-btn:hover { border-color: #6b7280; }
+
+    .knob {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      position: relative;
+      cursor: ns-resize;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .knob::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 3px;
+      height: 10px;
+      margin-left: -1.5px;
+      background: #fff;
+      border-radius: 2px;
+      transform-origin: 50% 20px;
+      transform: rotate(var(--angle, 0deg));
+    }
+
+    .knob.blue { background: radial-gradient(circle at 35% 30%, #5c8ec2, var(--blue)); }
+    .knob.ochre { background: radial-gradient(circle at 35% 30%, #bd8b52, var(--ochre)); }
+    .knob.grey { background: radial-gradient(circle at 35% 30%, #cfd2d6, #7a7e85); color: #111; }
+    .knob.red { background: radial-gradient(circle at 35% 30%, #ff5a49, var(--red)); }
+
+    .enc-meta {
+      font-size: 10px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .enc-meta strong { color: var(--text); display: block; font-size: 11px; }
+
+    .keyboard-deck {
+      background: var(--well);
+      border: 1px solid var(--chassis-edge);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deck-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .piano {
+      position: relative;
+      height: 136px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 4px;
+    }
+
+    .wkey {
+      background: linear-gradient(180deg, #eceff4 0%, var(--key-w) 100%);
+      color: #20242a;
+      border: 1px solid #8a919e;
+      border-radius: 4px 4px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 6px 2px;
+      font-family: inherit;
+      cursor: pointer;
+      position: relative;
+      z-index: 1;
+    }
+
+    .wkey .kchord { font-size: 10px; font-weight: 700; color: #111; }
+    .wkey .kname { font-size: 9px; color: #565d68; margin-top: 2px; }
+    .wkey .kshortcut { font-size: 9px; color: #7a818d; }
+    .wkey.active {
+      background: var(--key-w-active);
+      border-color: #fff;
+      transform: translateY(2px);
+    }
+    .wkey.in-chord:not(.active) {
+      box-shadow: inset 0 -5px 0 var(--blue-hi);
+    }
+
+    .bkeys-layer {
+      position: relative;
+      height: 0;
+      z-index: 2;
+    }
+
+    .bkey {
+      position: absolute;
+      top: 0;
+      width: calc((100% - 52px) / 14 * 0.68);
+      height: 78px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #2b2f38 0%, var(--key-b) 100%);
+      color: #e6e9ef;
+      border: 1px solid #484e5c;
+      border-radius: 3px 3px 5px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 5px 2px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .bkey .kchord { font-size: 9px; font-weight: 700; color: var(--ochre-hi); }
+    .bkey .kname { font-size: 8px; color: #9ea5b3; }
+    .bkey.active {
+      background: var(--ochre-hi);
+      color: #111;
+      border-color: #fff;
+      transform: translateX(-50%) translateY(2px);
+    }
+    .bkey.active .kchord, .bkey.active .kname { color: #111; }
+
+    .help-strip {
+      width: 100%;
+      max-width: 1040px;
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-group">
+      <h1>LOTUS · OP-1 FIELD SEQUENCER SIMULATOR</h1>
+      <p>Orchid-inspired harmonic-premise chord generator · 12 sets (288 chords) · 480×224 hardware canvas</p>
+    </div>
+    <div class="studio-bar">
+      <label>
+        SYNTH
+        <select id="synth-preset">
+          <option value="rhodes">Warm Rhodes</option>
+          <option value="pad">Juno Tape Pad</option>
+          <option value="organ">Dream Keys</option>
+          <option value="pluck">Glass Pluck</option>
+        </select>
+      </label>
+      <label>
+        BPM <span id="bpm-val">118</span>
+        <input id="bpm-slider" type="range" min="60" max="180" value="118">
+      </label>
+      <button id="scale-btn" type="button" class="hw-btn" aria-pressed="false" style="padding: 4px 10px;">VIEW: FIT</button>
+      <button id="midi-btn" type="button" class="hw-btn" style="padding: 4px 10px;">MIDI: OFF</button>
+    </div>
+  </header>
+
+  <main class="hardware">
+    <div class="upper-deck">
+      <section class="screen-bezel" aria-label="OP-1 Field Display and Function Buttons">
+        <canvas id="op1f-screen" width="480" height="224"></canvas>
+        <div class="fn-row">
+          <button type="button" class="hw-btn tab-btn" data-tab="0" aria-pressed="true">T1 MAIN</button>
+          <button type="button" class="hw-btn tab-btn" data-tab="1" aria-pressed="false">T2 MAP</button>
+          <button type="button" class="hw-btn tab-btn" data-tab="2" aria-pressed="false">T3 FEEL</button>
+          <button type="button" class="hw-btn tab-btn" data-tab="3" aria-pressed="false">T4 INST</button>
+          <button type="button" class="hw-btn" id="shift-btn" aria-pressed="false">SHIFT</button>
+          <button type="button" class="hw-btn" id="oct-down-btn">OCT −</button>
+          <button type="button" class="hw-btn" id="oct-up-btn">OCT +</button>
+          <button type="button" class="hw-btn seq-btn" id="seq-btn" aria-pressed="true">SEQ ON</button>
+        </div>
+      </section>
+
+      <section class="encoders-panel" aria-label="Four OP-1 Field Encoders">
+        <div class="encoder-card">
+          <div class="knob-wrap">
+            <button type="button" class="step-btn" data-knob="0" data-dir="-1" aria-label="Blue knob down">−</button>
+            <div class="knob blue" id="knob-0" data-knob="0" title="Drag up/down, scroll wheel, or click">CLK</div>
+            <button type="button" class="step-btn" data-knob="0" data-dir="1" aria-label="Blue knob up">+</button>
+          </div>
+          <div class="enc-meta" id="enc-meta-0">
+            <strong>BLUE: SONG KEY</strong>
+            Click: Latch · S+Clk: Maj/Min
+          </div>
+        </div>
+
+        <div class="encoder-card">
+          <div class="knob-wrap">
+            <button type="button" class="step-btn" data-knob="1" data-dir="-1" aria-label="Ochre knob down">−</button>
+            <div class="knob ochre" id="knob-1" data-knob="1" title="Drag up/down, scroll wheel, or click">CLK</div>
+            <button type="button" class="step-btn" data-knob="1" data-dir="1" aria-label="Ochre knob up">+</button>
+          </div>
+          <div class="enc-meta" id="enc-meta-1">
+            <strong>OCHRE: SET</strong>
+            Click: T2 Map · Shift: RH Mode
+          </div>
+        </div>
+
+        <div class="encoder-card">
+          <div class="knob-wrap">
+            <button type="button" class="step-btn" data-knob="2" data-dir="-1" aria-label="Grey knob down">−</button>
+            <div class="knob grey" id="knob-2" data-knob="2" title="Drag up/down, scroll wheel, or click">CLK</div>
+            <button type="button" class="step-btn" data-knob="2" data-dir="1" aria-label="Grey knob up">+</button>
+          </div>
+          <div class="enc-meta" id="enc-meta-2">
+            <strong>GREY: VOICING</strong>
+            Click: RH Sound · Shift: Notes (Set/3-8)
+          </div>
+        </div>
+
+        <div class="encoder-card">
+          <div class="knob-wrap">
+            <button type="button" class="step-btn" data-knob="3" data-dir="-1" aria-label="Red knob down">−</button>
+            <div class="knob red" id="knob-3" data-knob="3" title="Drag up/down, scroll wheel, or click">CLK</div>
+            <button type="button" class="step-btn" data-knob="3" data-dir="1" aria-label="Red knob up">+</button>
+          </div>
+          <div class="enc-meta" id="enc-meta-3">
+            <strong>RED: PERFORM</strong>
+            Click: Bass Menu · Shift: Gap / Rate
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="keyboard-deck" aria-label="24-Key OP-1 Field Keyboard">
+      <div class="deck-labels">
+        <span>LEFT OCTAVE (F–E): BANK A CHORDS (White = Core · Black = Borrowed/Color Pivots)</span>
+        <span id="rh-label">RIGHT OCTAVE (F–E): BANK B CHORDS</span>
+      </div>
+      <div id="piano-container">
+        <div class="bkeys-layer" id="bkeys-layer"></div>
+        <div class="piano" id="wkeys-layer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="help-strip">
+    <span>QWERTY Bank A: Z S X D C F V G B N J M K , (Hold Space = Latch / Hold Shift = Shift Layer)</span>
+    <span>Click any encoder center to toggle Click action · Drag vertically or scroll wheel to turn</span>
+  </footer>
+
+  <script src="./lotus_sets.js"></script>
+  <script src="./lotus_sim.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "about": "Lotus: Orchid-inspired harmonic-premise chord sequencer for OP-1 Field. 12 curated style sets (288 chords), continuous voicing dial with auto voice-leading, 96-PPQN strum/harp/arp/slop performance modes, Base 59 Extra Sound bass engine, and per-tape Level 7 persistence.",
+  "name": "lotus",
+  "version": 1,
+  "interface": 1,
+  "build": "build_lotus",
+  "sources": [
+    "examples/lotus/lotus.cpp",
+    "examples/lotus/lotus_card.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [],
+  "card": {
+    "level": 7,
+    "frame": "lotus_frame",
+    "pick": null,
+    "pictures": false,
+    "input": "lotus_input",
+    "folders": [
+      {
+        "name": "lotus",
+        "place": "lotus",
+        "shown": true
+      }
+    ],
+    "asks": [
+      {
+        "kind": "sequencer",
+        "name": "lotus",
+        "synth_only": true,
+        "all_midi": true,
+        "shown": "lotus_shown",
+        "tick": "lotus_tick",
+        "key": "lotus_key",
+        "run": "lotus_run",
+        "octave": "lotus_octave",
+        "playing": "lotus_playing"
+      },
+      {
+        "kind": "keeps",
+        "name": "lotus",
+        "changed": "lotus_changed",
+        "keys": [
+          {
+            "name": "lotus_state",
+            "files": [
+              "tape"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

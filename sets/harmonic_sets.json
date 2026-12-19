@@ -1,0 +1,3865 @@
+{
+  "sets": [
+    {
+      "name": "PSYCH POP",
+      "premise": "Dreamy maj7/maj9/m9 clouds & modal interchange",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            18
+          ],
+          "suffix": "M7#11",
+          "role": 1,
+          "roman": "IV#11"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 4,
+          "roman": "bVM7"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 1,
+          "roman": "V6/9"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bVI9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "vi9"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bVII9"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 4,
+          "roman": "V9/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 0,
+          "roman": "IM7"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bIIM7"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "ii9"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bIIIM7"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "iii9"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 2,
+          "roman": "iv9"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 4,
+          "roman": "#iv9"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9sus4",
+          "role": 3,
+          "roman": "V9sus"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 4,
+          "roman": "bvi9"
+        },
+        {
+          "root": 9,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7/5"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 4,
+          "roman": "bvii9"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 3,
+          "roman": "IV9/V"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 0,
+          "roman": "IM9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 4,
+          "roman": "VIM9"
+        },
+        {
+          "root": 2,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "ii9/4"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 4,
+          "roman": "IIIM7"
+        },
+        {
+          "root": 4,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "iii/5"
+        }
+      ]
+    },
+    {
+      "name": "INDIE ROCK",
+      "premise": "Jangly add9/madd9/sus2 guitars, V/7 & iv lifts",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 1,
+          "roman": "IV9"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "#iv0"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 1,
+          "roman": "V9"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bVI9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 1,
+          "roman": "vi9"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bVII9"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "V/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 0,
+          "roman": "Iadd9"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 2,
+          "roman": "iv9"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 1,
+          "roman": "ii9"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bIII9"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 1,
+          "roman": "iii9"
+        },
+        {
+          "root": 5,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 1,
+          "roman": "IVM/1"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 4,
+          "roman": "II9"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7
+          ],
+          "suffix": "sus4",
+          "role": 3,
+          "roman": "Vsus"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bVIM7"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 2,
+          "roman": "bVII2"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 3,
+          "roman": "IV9/V"
+        },
+        {
+          "root": 0,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 0,
+          "roman": "I9/3"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bII9"
+        },
+        {
+          "root": 2,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "ii7/4"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 4,
+          "roman": "III9"
+        },
+        {
+          "root": 0,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 0,
+          "roman": "IM7/5"
+        }
+      ]
+    },
+    {
+      "name": "CLASSIC POP",
+      "premise": "Songwriting triads, slash basses, V/vi & iv6",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "IV"
+        },
+        {
+          "root": 2,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V7/V"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "V"
+        },
+        {
+          "root": 5,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 2,
+          "roman": "iv6/3"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 1,
+          "roman": "vi"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bVII"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "V/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 0,
+          "roman": "I"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 2,
+          "roman": "iv6"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "ii7"
+        },
+        {
+          "root": 4,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V/vi"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 1,
+          "roman": "iii"
+        },
+        {
+          "root": 5,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "IV/3"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "#ivo"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 3,
+          "roman": "IV/V"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bVI"
+        },
+        {
+          "root": 9,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7/5"
+        },
+        {
+          "root": 0,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "I7/b7"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V7/7"
+        },
+        {
+          "root": 0,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 0,
+          "roman": "I/3"
+        },
+        {
+          "root": 7,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V7/4"
+        },
+        {
+          "root": 2,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "ii7/1"
+        },
+        {
+          "root": 9,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V7/ii"
+        },
+        {
+          "root": 0,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 0,
+          "roman": "I/5"
+        }
+      ]
+    },
+    {
+      "name": "BLUES / R&B",
+      "premise": "Dominant 7/9/7#9 grooves, #ivo7 & gospel IV/V",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 1,
+          "roman": "IV7"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "#ivo"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 1,
+          "roman": "V9"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 2,
+          "roman": "bVI7"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 2,
+          "roman": "bVII7"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 3,
+          "roman": "IV9/V"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 0,
+          "roman": "I7"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            15
+          ],
+          "suffix": "7#9",
+          "role": 4,
+          "roman": "III7#"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "ii7"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 2,
+          "roman": "bIII7"
+        },
+        {
+          "root": 0,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "I/5"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            21
+          ],
+          "suffix": "13",
+          "role": 1,
+          "roman": "IV13"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            15
+          ],
+          "suffix": "7#9",
+          "role": 3,
+          "roman": "I7#9"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9sus4",
+          "role": 3,
+          "roman": "V9sus"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 2,
+          "roman": "bVI9"
+        },
+        {
+          "root": 5,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 1,
+          "roman": "IV9/3"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            21
+          ],
+          "suffix": "13",
+          "role": 2,
+          "roman": "bVII13"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V7/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            21
+          ],
+          "suffix": "13",
+          "role": 0,
+          "roman": "I13"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            15
+          ],
+          "suffix": "7#9",
+          "role": 3,
+          "roman": "bII7#"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 4,
+          "roman": "II9"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            8,
+            10
+          ],
+          "suffix": "7#5",
+          "role": 3,
+          "roman": "V7+"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 0,
+          "roman": "I6/9"
+        }
+      ]
+    },
+    {
+      "name": "NEO-SOUL",
+      "premise": "Lush m11/maj9 extensions, altered V/vi & subs",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 1,
+          "roman": "IV9"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "#iv0"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            21
+          ],
+          "suffix": "13",
+          "role": 1,
+          "roman": "V13"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bVI9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            17
+          ],
+          "suffix": "m11",
+          "role": 1,
+          "roman": "vi11"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bVII9"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 3,
+          "roman": "IV/V"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 0,
+          "roman": "Imaj9"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            11,
+            14,
+            18
+          ],
+          "suffix": "M9#11",
+          "role": 4,
+          "roman": "bII#11"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            17
+          ],
+          "suffix": "m11",
+          "role": 1,
+          "roman": "ii11"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            15
+          ],
+          "suffix": "7#9",
+          "role": 3,
+          "roman": "V/vi"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "iii9"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            17
+          ],
+          "suffix": "m11",
+          "role": 2,
+          "roman": "iv11"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            20
+          ],
+          "suffix": "7b13",
+          "role": 3,
+          "roman": "V/ii"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9sus4",
+          "role": 1,
+          "roman": "V9sus"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 4,
+          "roman": "bvi9"
+        },
+        {
+          "root": 8,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bVI9/5"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            10,
+            13,
+            15
+          ],
+          "suffix": "7alt",
+          "role": 3,
+          "roman": "Valt"
+        },
+        {
+          "root": 10,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bVII/5"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            17
+          ],
+          "suffix": "m11",
+          "role": 0,
+          "roman": "i11"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 3,
+          "roman": "V/V"
+        },
+        {
+          "root": 2,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "ii9/5"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            20
+          ],
+          "suffix": "7b13",
+          "role": 4,
+          "roman": "IIIb13"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 2,
+          "roman": "bIII9"
+        }
+      ]
+    },
+    {
+      "name": "JAZZ BALLAD",
+      "premise": "Songbook ii-V-I, 7b9/7alt & tritone subs",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 1,
+          "roman": "IVM7"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "#iv0"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 1,
+          "roman": "V7"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 3,
+          "roman": "V7b9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 2,
+          "roman": "bVII7"
+        },
+        {
+          "root": 11,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "vii0"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 0,
+          "roman": "IM7"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            18
+          ],
+          "suffix": "7#11",
+          "role": 3,
+          "roman": "bII7"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "ii7"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "biiio"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "iii7"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 2,
+          "roman": "iv7"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 3,
+          "roman": "V/ii"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7,
+            10
+          ],
+          "suffix": "7sus4",
+          "role": 1,
+          "roman": "V7sus"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            10,
+            13,
+            15
+          ],
+          "suffix": "7alt",
+          "role": 3,
+          "roman": "V7alt"
+        },
+        {
+          "root": 9,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7/5"
+        },
+        {
+          "root": 11,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 3,
+          "roman": "V/iii"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            18
+          ],
+          "suffix": "7#11",
+          "role": 2,
+          "roman": "bVII#"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            9
+          ],
+          "suffix": "6",
+          "role": 0,
+          "roman": "I6"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "#io7"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V/V"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 3,
+          "roman": "V/vi"
+        },
+        {
+          "root": 0,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 0,
+          "roman": "IM7/3"
+        }
+      ]
+    },
+    {
+      "name": "SHOEGAZE",
+      "premise": "Swirling add9/maj7#11/sus2 walls & mediants",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            18
+          ],
+          "suffix": "M7#11",
+          "role": 1,
+          "roman": "IV#11"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            2,
+            7,
+            11
+          ],
+          "suffix": "sus2+",
+          "role": 4,
+          "roman": "#iv2"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 1,
+          "roman": "V6/9"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bVI9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            2,
+            7,
+            14
+          ],
+          "suffix": "sus2",
+          "role": 1,
+          "roman": "visus"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 2,
+          "roman": "bVII"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 1,
+          "roman": "V/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 0,
+          "roman": "Iadd9"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            11
+          ],
+          "suffix": "mM7",
+          "role": 2,
+          "roman": "ivM7"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            2,
+            7,
+            14
+          ],
+          "suffix": "sus2",
+          "role": 1,
+          "roman": "ii2"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            2,
+            7,
+            14
+          ],
+          "suffix": "sus2",
+          "role": 2,
+          "roman": "bIII2"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 1,
+          "roman": "iii9"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 1,
+          "roman": "IV2"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 4,
+          "roman": "#IVM7"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 3,
+          "roman": "IV/V"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            18
+          ],
+          "suffix": "M7#11",
+          "role": 2,
+          "roman": "bVI#11"
+        },
+        {
+          "root": 9,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 1,
+          "roman": "vi9/5"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 4,
+          "roman": "VIM7"
+        },
+        {
+          "root": 0,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 0,
+          "roman": "I/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            18
+          ],
+          "suffix": "M7#11",
+          "role": 0,
+          "roman": "I#11"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bII9"
+        },
+        {
+          "root": 2,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 4,
+          "roman": "II/I"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 4,
+          "roman": "III9"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 1,
+          "roman": "iii2"
+        }
+      ]
+    },
+    {
+      "name": "FOLK",
+      "premise": "Open acoustic triads, sus2/sus4 & drone basses",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "IV/1"
+        },
+        {
+          "root": 2,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 4,
+          "roman": "II/3"
+        },
+        {
+          "root": 7,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "V/5"
+        },
+        {
+          "root": 5,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 2,
+          "roman": "iv/5"
+        },
+        {
+          "root": 9,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 1,
+          "roman": "vi/5"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 2,
+          "roman": "bVII2"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "V/7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 0,
+          "roman": "I"
+        },
+        {
+          "root": 5,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 2,
+          "roman": "iv/b3"
+        },
+        {
+          "root": 2,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 1,
+          "roman": "ii/5"
+        },
+        {
+          "root": 3,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bIII5"
+        },
+        {
+          "root": 4,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 1,
+          "roman": "iii/5"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 1,
+          "roman": "IV2"
+        },
+        {
+          "root": 2,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 3,
+          "roman": "ii7/V"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            9
+          ],
+          "suffix": "6",
+          "role": 1,
+          "roman": "V6"
+        },
+        {
+          "root": 8,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bVI/5"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 1,
+          "roman": "vi2"
+        },
+        {
+          "root": 10,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bVII1"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7
+          ],
+          "suffix": "sus4",
+          "role": 3,
+          "roman": "Vsus"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            5,
+            7
+          ],
+          "suffix": "sus4",
+          "role": 0,
+          "roman": "Isus"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 3,
+          "roman": "IV/V"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            5,
+            7
+          ],
+          "suffix": "sus4",
+          "role": 4,
+          "roman": "IIs4"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            5,
+            7
+          ],
+          "suffix": "sus4",
+          "role": 4,
+          "roman": "IIIs4"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            2,
+            7
+          ],
+          "suffix": "sus2",
+          "role": 0,
+          "roman": "I2"
+        }
+      ]
+    },
+    {
+      "name": "CINEMATIC",
+      "premise": "Minor epic, chromatic mediants, Dorian IV & brass",
+      "minor": true,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 1,
+          "roman": "iv9"
+        },
+        {
+          "root": 8,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 4,
+          "roman": "bVI/b5"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "v7"
+        },
+        {
+          "root": 7,
+          "bass": 11,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 3,
+          "roman": "V/7"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bVI"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "ii0"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 2,
+          "roman": "bVII"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7,
+            14
+          ],
+          "suffix": "madd9",
+          "role": 0,
+          "roman": "i9"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 4,
+          "roman": "bII"
+        },
+        {
+          "root": 5,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 4,
+          "roman": "IV/3"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 4,
+          "roman": "III"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 1,
+          "roman": "bIII"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 4,
+          "roman": "IV"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 4,
+          "roman": "#ivm"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            5,
+            7,
+            10
+          ],
+          "suffix": "7sus4",
+          "role": 3,
+          "roman": "Vsus"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 4,
+          "roman": "bvim"
+        },
+        {
+          "root": 8,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bVI/3"
+        },
+        {
+          "root": 11,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "viio"
+        },
+        {
+          "root": 10,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 2,
+          "roman": "bVII/3"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            14
+          ],
+          "suffix": "add9",
+          "role": 0,
+          "roman": "I9"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 4,
+          "roman": "biim"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 4,
+          "roman": "ii7"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 4,
+          "roman": "biiim"
+        },
+        {
+          "root": 3,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "bIII/5"
+        }
+      ]
+    },
+    {
+      "name": "CITY POP",
+      "premise": "Royal Road IV-V-iii-vi, slash dominants & 9ths",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 1,
+          "roman": "IV9"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "#iv0"
+        },
+        {
+          "root": 2,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "V11"
+        },
+        {
+          "root": 8,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bVI/b7"
+        },
+        {
+          "root": 9,
+          "bass": 7,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "vi7/5"
+        },
+        {
+          "root": 10,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bVII/1"
+        },
+        {
+          "root": 7,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 3,
+          "roman": "V/4"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            14
+          ],
+          "suffix": "maj9",
+          "role": 0,
+          "roman": "IM9"
+        },
+        {
+          "root": 5,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 2,
+          "roman": "iv6/3"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "ii9"
+        },
+        {
+          "root": 0,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 3,
+          "roman": "V9/IV"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "iii7"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 3,
+          "roman": "IVM/V"
+        },
+        {
+          "root": 2,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            14
+          ],
+          "suffix": "9",
+          "role": 3,
+          "roman": "II9/3"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            21
+          ],
+          "suffix": "13",
+          "role": 1,
+          "roman": "V13"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            8,
+            10
+          ],
+          "suffix": "7#5",
+          "role": 3,
+          "roman": "V7+"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            10,
+            14
+          ],
+          "suffix": "m9",
+          "role": 1,
+          "roman": "vi9"
+        },
+        {
+          "root": 5,
+          "bass": 10,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 2,
+          "roman": "iv7/b7"
+        },
+        {
+          "root": 10,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bVII1"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 0,
+          "roman": "I6/9"
+        },
+        {
+          "root": 4,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 3,
+          "roman": "V/vi"
+        },
+        {
+          "root": 2,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "ii7/1"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            8,
+            10
+          ],
+          "suffix": "7#5",
+          "role": 3,
+          "roman": "III7+"
+        },
+        {
+          "root": 4,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 1,
+          "roman": "iii/5"
+        }
+      ]
+    },
+    {
+      "name": "BOSSA / MPB",
+      "premise": "Rio 6/9 tonics, m6/9 lines & 7#11/7b13 subs",
+      "minor": false,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 1,
+          "roman": "IV6/9"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "#ivo"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            20
+          ],
+          "suffix": "7b13",
+          "role": 1,
+          "roman": "Vb13"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 2,
+          "roman": "bVI6/9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            9,
+            14
+          ],
+          "suffix": "m6/9",
+          "role": 1,
+          "roman": "vi6/9"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            18
+          ],
+          "suffix": "7#11",
+          "role": 2,
+          "roman": "bVII#"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 1,
+          "roman": "V6/9"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 0,
+          "roman": "I6/9"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            18
+          ],
+          "suffix": "7#11",
+          "role": 3,
+          "roman": "bII#11"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            7,
+            9,
+            14
+          ],
+          "suffix": "m6/9",
+          "role": 1,
+          "roman": "ii6/9"
+        },
+        {
+          "root": 11,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 3,
+          "roman": "vii0"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 1,
+          "roman": "iii6"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 2,
+          "roman": "iv6"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            20
+          ],
+          "suffix": "7b13",
+          "role": 3,
+          "roman": "VIb13"
+        },
+        {
+          "root": 5,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 3,
+          "roman": "IV6/V"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 4,
+          "roman": "bvi6"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 1,
+          "roman": "vi6"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "biiio"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 2,
+          "roman": "bVII6"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            11,
+            18
+          ],
+          "suffix": "M7#11",
+          "role": 0,
+          "roman": "I#11"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            9,
+            14
+          ],
+          "suffix": "6/9",
+          "role": 4,
+          "roman": "bII6/9"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            18
+          ],
+          "suffix": "7#11",
+          "role": 4,
+          "roman": "II#11"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            20
+          ],
+          "suffix": "7b13",
+          "role": 3,
+          "roman": "IIIb13"
+        },
+        {
+          "root": 0,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 0,
+          "roman": "IM7/3"
+        }
+      ]
+    },
+    {
+      "name": "ANDALUSIAN",
+      "premise": "Flamenco Phrygian i-bVII-bVI-V & Hijaz pivots",
+      "minor": true,
+      "chords": [
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 1,
+          "roman": "iv"
+        },
+        {
+          "root": 6,
+          "bass": 6,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 4,
+          "roman": "#IVM7"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 3,
+          "roman": "V7b9"
+        },
+        {
+          "root": 9,
+          "bass": 9,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 4,
+          "roman": "vio7"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 1,
+          "roman": "bVI"
+        },
+        {
+          "root": 11,
+          "bass": 11,
+          "intervals": [
+            0,
+            3,
+            6,
+            9
+          ],
+          "suffix": "dim7",
+          "role": 3,
+          "roman": "viio"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "bVII"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7
+          ],
+          "suffix": "m",
+          "role": 0,
+          "roman": "i"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            7,
+            11
+          ],
+          "suffix": "maj7",
+          "role": 2,
+          "roman": "bII"
+        },
+        {
+          "root": 2,
+          "bass": 2,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 2,
+          "roman": "ii0"
+        },
+        {
+          "root": 4,
+          "bass": 4,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 4,
+          "roman": "III7b9"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 1,
+          "roman": "bIII"
+        },
+        {
+          "root": 5,
+          "bass": 5,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 2,
+          "roman": "iv6"
+        },
+        {
+          "root": 1,
+          "bass": 1,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            18
+          ],
+          "suffix": "7#11",
+          "role": 4,
+          "roman": "bII#11"
+        },
+        {
+          "root": 7,
+          "bass": 7,
+          "intervals": [
+            0,
+            4,
+            10,
+            14,
+            20
+          ],
+          "suffix": "7b13",
+          "role": 3,
+          "roman": "Vb13"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 2,
+          "roman": "Ger6"
+        },
+        {
+          "root": 8,
+          "bass": 8,
+          "intervals": [
+            0,
+            4,
+            7,
+            9
+          ],
+          "suffix": "6",
+          "role": 1,
+          "roman": "bVI6"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            3,
+            7,
+            10
+          ],
+          "suffix": "m7",
+          "role": 2,
+          "roman": "bvii7"
+        },
+        {
+          "root": 10,
+          "bass": 10,
+          "intervals": [
+            0,
+            4,
+            7,
+            10
+          ],
+          "suffix": "7",
+          "role": 1,
+          "roman": "bVII7"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            7,
+            9
+          ],
+          "suffix": "m6",
+          "role": 0,
+          "roman": "i6"
+        },
+        {
+          "root": 0,
+          "bass": 0,
+          "intervals": [
+            0,
+            4,
+            7,
+            10,
+            13
+          ],
+          "suffix": "7b9",
+          "role": 0,
+          "roman": "I(Hij)"
+        },
+        {
+          "root": 2,
+          "bass": 0,
+          "intervals": [
+            0,
+            3,
+            6,
+            10
+          ],
+          "suffix": "m7b5",
+          "role": 2,
+          "roman": "ii0/1"
+        },
+        {
+          "root": 3,
+          "bass": 3,
+          "intervals": [
+            0,
+            4,
+            8
+          ],
+          "suffix": "aug",
+          "role": 4,
+          "roman": "bIII+"
+        },
+        {
+          "root": 7,
+          "bass": 5,
+          "intervals": [
+            0,
+            4,
+            7
+          ],
+          "suffix": "",
+          "role": 3,
+          "roman": "V/4"
+        }
+      ]
+    }
+  ]
+}
