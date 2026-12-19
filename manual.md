@@ -76,12 +76,12 @@ Moving the master octave transposes the `C` tonic chord, every surrounding chord
 
 On `T1 MAIN`, **turning any encoder one detent wakes that parameter's overlay without changing the value**. Keep turning to edit. Overlays stay on screen for 3.5 seconds after your last turn, then return cleanly to the lotus view.
 
-| Encoder (`T1 MAIN`) | Turn (2nd+ detent) | Click | Shift + Turn | Shift + Click |
-| --- | --- | --- | --- | --- |
-| **Blue** | Cycle 24 song keys (`C MAJ`, `C MIN`…`B MIN`) | Toggle **Latch** | — | Flip **MAJ / MIN** |
-| **Ochre** | Cycle 12 harmonic sets | Toggle **T2 MAP** peek | Cycle **Right-Hand Mode** (`24-CHORD`, `MELODY`, `SCALE`) | — |
-| **Grey** | Cycle 6 classic voicings | Toggle **AUTO LEAD / FIXED** | Cycle **Chord Notes** (`SET`, `3–8`) | — |
-| **Red** | Cycle 12 playstyles | Open **Alt Engine** overlay | Cycle **Gap / Rate** | — |
+| Encoder (`T1 MAIN`) | Turn (2nd+ detent) | Click | Shift |
+| --- | --- | --- | --- |
+| **Blue** | Cycle 24 song keys (`C MAJ`, `C MIN`…`B MIN`) | Toggle **Latch** | **Shift+Click**: Flip **MAJ / MIN** |
+| **Ochre** | Cycle 12 harmonic sets | Toggle **T2 MAP** peek | **Shift+Turn**: Cycle **Right-Hand Mode** (`24-CHORD`, `MELODY`, `SCALE`) |
+| **Grey** | Cycle 6 classic voicings | Toggle **AUTO LEAD / FIXED** | **Shift+Turn**: Cycle **Chord Notes** (`SET`, `3–8`) |
+| **Red** | Cycle 12 playstyles | Open **Alt Engine** overlay | **Shift+Turn**: Cycle **Gap / Rate** |
 
 The bottom bar of `T1 MAIN` shows the active chord name and Roman role on the left, the active playstyle and up to 6 live synth voice pips on the right, and a horizontal red bar beneath the lotus stem whenever an Alt Engine bass note is sounding.
 
@@ -113,20 +113,20 @@ Turn `ochre` on `T1 MAIN` to open the Harmonic Set picker.
 
 Each set holds 24 curated chords (Bank A + Bank B = 288 chords total):
 
-| # | Set | Style | Harmonic flavor | Major scale | Minor scale |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `PSYCH POP` | Dreamy | `maj7`, `maj9`, `m9` clouds & modal lift | `LYDIAN` | `DORIAN` |
-| 2 | `INDIE ROCK` | Bright | `add9`, `madd9`, `sus2`, `V/7` & `iv` turns | `MAJOR` | `MINOR` |
-| 3 | `CLASSIC POP` | Songwriting | Triads, slash basses, `V/vi` & `iv6` | `MAJOR` | `MINOR` |
-| 4 | `BLUES / R&B` | Groove | Dominant `7`/`9`/`7#9`, `#iv°7` & gospel `IV/V` | `BLUES` | `mBLUES` |
-| 5 | `NEO-SOUL` | Lush | `m11`, `maj9` extensions & altered subs | `MAJOR` | `DORIAN` |
-| 6 | `JAZZ BALLAD` | Songbook | `ii–V–I`, `7b9`/`7alt` & tritone subs | `MAJOR` | `HARM m` |
-| 7 | `SHOEGAZE` | Atmospheric | `add9`, `maj7#11`, `sus2` & wide mediants | `LYDIAN` | `MINOR` |
-| 8 | `FOLK` | Acoustic | Open triads, `sus2`/`sus4` & drone basses | `MIXO` | `DORIAN` |
-| 9 | `CINEMATIC` | Epic | Minor heroics, Dorian `IV` & chromatic mediants | `LYDIAN` | `MINOR` |
-| 10 | `CITY POP` | Polished | Royal Road `IV–V–iii–vi` & slash `9`ths | `MAJOR` | `DORIAN` |
-| 11 | `BOSSA / MPB` | Warm | `6/9` tonics, `m6/9` & `7#11`/`7b13` colours | `LYDIAN` | `HARM m` |
-| 12 | `ANDALUSIAN` | Phrygian | Flamenco `i–bVII–bVI–V` & Hijaz pivots | `HIJAZ` | `PHRYG` |
+| # | Set | Style & harmonic flavor | Scales (Maj / Min) |
+| --- | --- | --- | --- |
+| 1 | `PSYCH POP` | Dreamy `maj7`, `maj9`, `m9` clouds & modal lift | `LYDIAN` / `DORIAN` |
+| 2 | `INDIE ROCK` | Bright `add9`, `madd9`, `sus2`, `V/7` & `iv` turns | `MAJOR` / `MINOR` |
+| 3 | `CLASSIC POP` | Songwriting triads, slash basses, `V/vi` & `iv6` | `MAJOR` / `MINOR` |
+| 4 | `BLUES / R&B` | Dominant `7`/`9`/`7#9`, `#iv°7` & gospel `IV/V` | `BLUES` / `mBLUES` |
+| 5 | `NEO-SOUL` | Lush `m11`, `maj9` extensions & altered subs | `MAJOR` / `DORIAN` |
+| 6 | `JAZZ BALLAD` | Songbook `ii–V–I`, `7b9`/`7alt` & tritone subs | `MAJOR` / `HARM m` |
+| 7 | `SHOEGAZE` | Atmospheric `add9`, `maj7#11`, `sus2` & wide mediants | `LYDIAN` / `MINOR` |
+| 8 | `FOLK` | Acoustic open triads, `sus2`/`sus4` & drone basses | `MIXO` / `DORIAN` |
+| 9 | `CINEMATIC` | Epic minor heroics, Dorian `IV` & chromatic mediants | `LYDIAN` / `MINOR` |
+| 10 | `CITY POP` | Royal Road `IV–V–iii–vi` & polished slash `9`ths | `MAJOR` / `DORIAN` |
+| 11 | `BOSSA / MPB` | Warm `6/9` tonics, `m6/9` & `7#11`/`7b13` colours | `LYDIAN` / `HARM m` |
+| 12 | `ANDALUSIAN` | Flamenco Phrygian `i–bVII–bVI–V` & Hijaz pivots | `HIJAZ` / `PHRYG` |
 
 ---
 
@@ -230,24 +230,24 @@ Press `T3` to open **FEEL**. All timing feel and humanization settings live on t
 
 ### Gap & rate values (96 PPQN)
 
-| Step | `GAP` label | Strum ticks | Harp ticks | `RATE` label | Arp / Pulse ticks |
-| --- | --- | --- | --- | --- | --- |
-| 0 | `XS` | 2 | 2 | `1/64` | 6 |
-| 1 | `S` | 4 | 3 | `1/32` | 12 |
-| 2 | `M` | 6 | 5 | `1/16T` | 16 |
-| 3 | `M+` | 10 | 8 | `1/16` | 24 |
-| 4 | `L` | 16 | 12 | `1/8T` | 32 |
-| 5 | `XL` | 24 | 18 | `1/8` | 48 |
-| 6 | `WIDE` | 36 | 24 | `1/4` | 96 |
+| Step | `GAP` (Strum / Harp ticks) | `RATE` (Arp / Pulse) | Arp / Pulse ticks |
+| --- | --- | --- | --- |
+| 0 | `XS` (2 / 2) | `1/64` | 6 |
+| 1 | `S` (4 / 3) | `1/32` | 12 |
+| 2 | `M` (6 / 5) | `1/16T` | 16 |
+| 3 | `M+` (10 / 8) | `1/16` | 24 |
+| 4 | `L` (16 / 12) | `1/8T` | 32 |
+| 5 | `XL` (24 / 18) | `1/8` | 48 |
+| 6 | `WIDE` (36 / 24) | `1/4` | 96 |
 
 ### T3 FEEL controls
 
-| Encoder | Turn | Click | Shift + Turn | Shift + Click |
-| --- | --- | --- | --- | --- |
-| **Blue** | Cycle playstyle (`0–11`) | Toggle **Latch** | — | — |
-| **Ochre** | Cycle **GAP / RATE** | — | — | — |
-| **Grey** | Adjust **SLOP** (`0–100%` in 5% steps) | Toggle **TIGHT / SLOPPY** | — | Toggle **TIGHT / SLOPPY** |
-| **Red** | Toggle **Latch** | Toggle **Latch** | Cycle **GAP / RATE** | Toggle **TIGHT / SLOPPY** |
+| Encoder | Turn | Click | Shift |
+| --- | --- | --- | --- |
+| **Blue** | Cycle playstyle (`0–11`) | Toggle **Latch** | — |
+| **Ochre** | Cycle **GAP / RATE** | — | — |
+| **Grey** | Adjust **SLOP** (`0–100%` in 5% steps) | Toggle **TIGHT / SLOPPY** | **Shift+Click**: Toggle **TIGHT / SLOPPY** |
+| **Red** | Toggle **Latch** | Toggle **Latch** | **Shift+Turn**: Gap/Rate · **Shift+Click**: Tight/Sloppy |
 
 > Turning **SLOP** up adds genuine per-note 96-PPQN timing jitter and velocity variation across `BLOCK`, `STRUM`, `HARP`, `ARP`, and `PULSE`. Pressing **TIGHT / SLOPPY** remembers your last non-zero slop amount (default `55%`).
 
@@ -272,12 +272,12 @@ The header shows your live routing summary (`P1 + B+L:P8`), and the four vertica
 
 ### T4 INST controls
 
-| Encoder | Turn | Click | Shift + Turn | Shift + Click |
-| --- | --- | --- | --- | --- |
-| **Blue** | `NOTES` (`SET`, `3–8`) | Toggle **Latch** | — | — |
-| **Ochre** | `ALT` (`OFF`, `BASS`, `LEAD`, `B+L`) | Cycle `ALT` | — | — |
-| **Grey** | Bass mode (`BASS`/`B+L`) or RH mode (`OFF`/`LEAD`) | Cycle Bass mode (`BASS`) or RH mode (`OFF`/`LEAD`/`B+L`) | RH mode (when `B+L`) | Cycle RH mode (when `B+L`) |
-| **Red** | `PATCH` (`SAME`, `P1–P8`) | Cycle `PATCH` | — | — |
+| Encoder | Turn | Click | Shift |
+| --- | --- | --- | --- |
+| **Blue** | `NOTES` (`SET`, `3–8`) | Toggle **Latch** | — |
+| **Ochre** | `ALT` (`OFF`, `BASS`, `LEAD`, `B+L`) | Cycle `ALT` | — |
+| **Grey** | Bass mode (`BASS`/`B+L`) or RH mode (`OFF`/`LEAD`) | Cycle Bass mode (`BASS`) or RH mode (`OFF`/`LEAD`/`B+L`) | **Shift+Turn/Click** (`B+L`): RH mode |
+| **Red** | `PATCH` (`SAME`, `P1–P8`) | Cycle `PATCH` | — |
 
 ---
 
@@ -311,14 +311,14 @@ Built-in scales (automatically switched when changing sets or flipping `MAJ`/`MI
 
 ## Complete controls cheat sheet
 
-| Page | Blue | Ochre | Grey | Red |
-| --- | --- | --- | --- | --- |
-| **`T1 MAIN`** *(1st turn wakes)* | Turn: Song Key · Clk: Latch · Sh+Clk: MAJ/MIN | Turn: Set · Clk: `T2 MAP` · Sh+Turn: RH Mode | Turn: Voicing · Clk: AUTO/FIXED · Sh+Turn: Notes | Turn: Playstyle · Clk: **Alt Menu** · Sh+Turn: Gap/Rate |
-| **`Red Click` Menu** | Turn/Clk: Close | Turn/Clk: Close | Turn/Clk: Close | Turn: Patch · Sh+Turn: Mode/RH/Alt · Sh+Clk: Alt · Clk: Close |
-| **`T2 MAP`** *(instant edit)* | Turn: Song Key · Clk: Latch · Sh+Clk: MAJ/MIN | Turn: Set · Clk: `T1 MAIN` · Sh+Turn: RH Mode | Turn: Voicing · Clk: AUTO/FIXED · Sh+Turn: Notes | Turn: Playstyle · Clk: Cycle Alt · Sh+Turn: Gap/Rate |
-| **`T3 FEEL`** | Turn: Playstyle · Clk: Latch | Turn: Gap/Rate | Turn: Slop · Clk/Sh+Clk: Tight/Sloppy | Turn: Latch · Clk: Latch · Sh+Turn: Gap/Rate · Sh+Clk: Tight/Sloppy |
-| **`T4 INST`** | Turn: Notes · Clk: Latch | Turn/Clk: Alt Engine | Turn: Bass/RH Mode · Clk: Mode/RH · Sh (B+L): RH Mode | Turn/Clk: Patch (`SAME`, `P1–P8`) |
-| **Global** | `T1–T4`: switch page | `-` / `+`: Master Octave (`-4..+4`) | `seq`: run/stop | `shift + seq`: open `lotus` |
+| Page | Blue & Ochre | Grey | Red |
+| --- | --- | --- | --- |
+| **`T1 MAIN`** *(1st turn wakes)* | **Blue**: Key / Clk Latch / Sh+Clk MAJ-MIN · **Ochre**: Set / Clk `T2` / Sh+Turn RH | Turn: Voicing · Clk: AUTO/FIXED · Sh+Turn: Notes | Turn: Playstyle · Clk: **Alt Menu** · Sh+Turn: Gap/Rate |
+| **`Red Click` Menu** | Turn/Clk: Close | Turn/Clk: Close | Turn: Patch · Sh+Turn: Mode/RH/Alt · Sh+Clk: Alt · Clk: Close |
+| **`T2 MAP`** *(instant edit)* | **Blue**: Key / Clk Latch / Sh+Clk MAJ-MIN · **Ochre**: Set / Clk `T1` / Sh+Turn RH | Turn: Voicing · Clk: AUTO/FIXED · Sh+Turn: Notes | Turn: Playstyle · Clk: Cycle Alt · Sh+Turn: Gap/Rate |
+| **`T3 FEEL`** | **Blue**: Playstyle / Clk Latch · **Ochre**: Gap/Rate | Turn: Slop · Clk/Sh+Clk: Tight/Sloppy | Turn/Clk: Latch · Sh+Turn: Gap/Rate · Sh+Clk: Tight/Sloppy |
+| **`T4 INST`** | **Blue**: Notes / Clk Latch · **Ochre**: Turn/Clk Alt | Turn: Bass/RH · Clk: Mode/RH · Sh (`B+L`): RH | Turn/Clk: Patch (`SAME`, `P1–P8`) |
+| **Global** | `T1–T4`: switch page | `-` / `+`: Master Octave (`-4..+4`) | `seq`: run/stop · `shift + seq`: open `lotus` |
 
 ---
 
