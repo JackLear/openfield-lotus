@@ -1,0 +1,17 @@
+{
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-19",
+      "items": [
+        "Initial release: 12 harmonic-premise chord sets (288 chords) in all 24 major and minor keys.",
+        "Anchor the I/i tonic chord on C and center surrounding chords around it with full -4 to +4 master octave tracking.",
+        "Orchid-style voicing dial (-6 to +6) with AUTO voice-leading, 3-8 note override, and SET default density.",
+        "12 playstyles including BLOCK, STRUM, 2-octave HARP, ARP (up, down, up+down), PULSE, GAP/RATE, and SLOP on T3 FEEL.",
+        "Independent Bass engine and right-hand sound routing (LIVE or P1-P8) via Base 59 Extra Sounds.",
+        "Three right-hand modes: 24-CHORD Bank B, chord-locked MELODY, and genre-matched SCALE.",
+        "Four-tab 480x224 UI (1:MAIN, 2:MAP, 3:FEEL, 4:INST) with wake-on-first-detent overlays and Level 7 per-tape persistence."
+      ]
+    }
+  ]
+}

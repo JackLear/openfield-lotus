@@ -2,6 +2,22 @@
 
 **LOTUS** is a zero-firmware-patch (`places: 0`) Level 7 sequencer pack for the Teenage Engineering OP-1 Field running [LaP0573/open-field](https://github.com/LaP0573/open-field) (OS 1.7.3). Inspired by the **Telepathic Instruments Orchid**, it focuses on **harmonic-premise chord sets**—curated 24-chord musical ecosystems per genre with modal interchange, slash basses, and secondary dominants—paired with a continuous voicing/voice-leading dial, 96-PPQN strum/harp/arp performance modes, a dedicated Bass Engine (via Base 59 Extra Sounds), and a 4-tab `480×224` UI.
 
+![LOTUS main screen](docs/img/main.png)
+
+**[Hardware Manual](manual.md)** · **[Interactive Browser Simulator](https://jacklear.github.io/openfield-lotus/sim/)** · **[Releases](https://github.com/jacklear/openfield-lotus/releases)**
+
+---
+
+## UI Gallery
+
+| Orchid Voicing Dial (`Grey` on `1:MAIN`) | Harmonic Set Picker (`Ochre` on `1:MAIN`) |
+| :---: | :---: |
+| ![Orchid voicing dial](docs/img/voicing.png) | ![Harmonic set picker](docs/img/set.png) |
+| **Keyboard Chord Map (`2:MAP`)** | **Feel & 96-PPQN Timing (`3:FEEL`)** |
+| ![Chord map screen](docs/img/map.png) | ![Feel and timing screen](docs/img/feel.png) |
+| **Instruments, Bass & Right Hand (`4:INST`)** | **Catalog Icon** |
+| ![Instruments screen](docs/img/inst.png) | <img src="docs/img/thumb.png" alt="LOTUS catalog icon" width="220"> |
+
 ---
 
 ## Quickstart: Try the Interactive Browser Simulator First
@@ -35,9 +51,9 @@ bash scripts/test.sh
 | **Grey Knob** | **Orchid Voicing Dial** (`-6..+6`) | Toggle **RH Sound Menu** *(Turn: `LIVE / P1..P8` · Shift+Turn: `24-CHORD / MELODY / SCALE`)* | **Chord Notes** (`SET, 3, 4, 5, 6, 7, 8`) |
 | **Red Knob** | **Perform Mode** (`BLOCK`, `STRUM v/^/^v/~`, `HARP ^/v/^v`, `ARP ^/v/^v`, `PULSE`) | Toggle **Bass Menu** *(Turn: Patch `OFF/1..8` · Shift+Turn: `SLASH/ROOT/ROOT+5/SOLO`)* | **Gap / Rate** (`XS`–`WIDE` / `1/64`–`1/4`) |
 
-*(Note: Turning an encoder one detent on **`T1 MAIN`** wakes that parameter's overlay without editing; subsequent turns adjust the value. **Slop** lives exclusively in **`T3 FEEL`**, and the OP-1 Field's physical **− / + Keyboard Octave** keys transpose Lotus directly.)*
+*(Note: Turning an encoder one detent on **`T1 MAIN`** wakes that parameter's overlay without editing; subsequent turns adjust the value. **Slop** lives exclusively in **`T3 FEEL`**. In every key and set, **`C`** always plays the **`I`/`i`** tonic chord, and the OP-1 Field's physical **− / + Keyboard Octave** keys (`-4..+4`, shown as **`OCT`** at the top center of **`T1 MAIN`**) transpose the tonic, surrounding chords, bass, and right-hand scale together.)*
 
-* **`T1 MAIN` (Minimal Lotus View)**: Matte-black OP-1 Field UI displaying **Song Key** (`Eb MAJ` / `C MIN`), **Harmonic Set**, an animated geometric **Lotus Blossom** with petal-tip note labels, active **Chord Name** + roman role, and voice telemetry.
+* **`T1 MAIN` (Minimal Lotus View)**: Matte-black OP-1 Field UI displaying **Song Key** (`Eb MAJ` / `C MIN`), centered **Master Octave** (`OCT 0` / `±N`), **Harmonic Set**, an animated geometric **Lotus Blossom** with petal-tip note labels, active **Chord Name** + roman role, and voice telemetry.
 * **`T2 MAP`**: F–E shaped chord palette cheat-sheet showing every key's chord & roman role (adapts live between Major & Minor).
 * **`T3 FEEL`**: 96-PPQN note timing waterfall (Blue), **Gap/Rate** (Ochre), **Slop (`0–100%`)** / Tight toggle (Grey), **Latch** toggle (Red), and Clock monitor.
 * **`T4 INST` (Instruments)**: Enc 1 (Blue) = **Chord Notes (`SET` natural chord count default, or `3–8`)**, Enc 2 (Ochre) = **Bass Mode** (`OFF/SLASH/ROOT/ROOT+5/SOLO`, Click = Patch `1..8`), Enc 3 (Grey) = **Right-Hand Sound (`LIVE` / `P1..P8`, Click = RH Mode `24-CHORD / MELODY / SCALE`)**, Enc 4 (Red) = **Voicing (`-6..+6`)** (Click = `Dial/Auto`).
