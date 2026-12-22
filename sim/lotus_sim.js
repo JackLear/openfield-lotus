@@ -439,6 +439,31 @@
       this.chordVoices = new Map();
       this.extraVoices = new Map(); // "slot:midi" -> { osc, sub, gain }
       this.preset = "rhodes";
+      this.volume = 0.34;
+    }
+
+    setVolume(v) {
+      this.volume = clamp(v, 0, 0.65);
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.015);
+      }
+    }
+
+    metronomeClick(accent) {
+      this.ensure();
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(accent ? 1280 : 880, t);
+      osc.frequency.exponentialRampToValueAtTime(accent ? 920 : 640, t + 0.025);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(accent ? 0.32 : 0.18, t + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.04);
     }
 
     ensure() {
@@ -449,7 +474,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.34;
+      this.master.gain.value = this.volume;
 
       const comp = this.ctx.createDynamicsCompressor();
       comp.threshold.value = -14;
@@ -674,7 +699,11 @@
     strumFlip: 0,
     bassToggle: 0,
     lastVel: 104,
-    knobAngles: [0, 0, 0, 0]
+    knobAngles: [0, 0, 0, 0],
+    metronome: false,
+    volume: 0.34,
+    lastMetBeat: -1,
+    lastVuLevel: -1
   };
 
   function leadSlotForEngine() {
@@ -1000,6 +1029,14 @@
       tickAcc -= 1;
       state.tick++;
       for (let i = 0; i < 6; i++) if (state.sparkAge[i] < 16) state.sparkAge[i]++;
+
+      if (state.metronome) {
+        const beat = Math.floor(state.tick / 96);
+        if (beat !== state.lastMetBeat) {
+          state.lastMetBeat = beat;
+          synth.metronomeClick((beat % 4) === 0);
+        }
+      }
 
       const due = [];
       const keep = [];
@@ -1830,10 +1867,28 @@
     }
   }
 
+  const vuLedEls = [0, 1, 2, 3, 4].map((i) => document.getElementById(`vu-led-${i}`));
+  function updateVuLeds() {
+    let voices = state.activeSynth.size + (state.bassActive ? 1 : 0) + synth.extraVoices.size;
+    let level = 0;
+    if (voices > 0) {
+      let fresh = 0;
+      for (let i = 0; i < 6; i++) if (state.sparkAge[i] < 8) fresh++;
+      const volScale = clamp(state.volume / 0.34, 0, 1.3);
+      level = clamp(Math.round((Math.min(voices, 5) * 0.72 + (fresh > 0 ? 1.15 : 0)) * volScale), 1, 5);
+    }
+    if (level === state.lastVuLevel) return;
+    state.lastVuLevel = level;
+    for (let i = 0; i < 5; i++) {
+      if (vuLedEls[i]) vuLedEls[i].classList.toggle("on", i < level);
+    }
+  }
+
   function loop(now) {
     const dt = now - lastFrameTime;
     lastFrameTime = now;
     stepSequencer(dt);
+    updateVuLeds();
     drawScreen();
     requestAnimationFrame(loop);
   }
@@ -1887,6 +1942,9 @@
   function stepRhMode(delta) {
     state.rhMode = ((state.rhMode + delta) % RH_NAMES.length + RH_NAMES.length) % RH_NAMES.length;
     updateRhLabel();
+    const octEl = document.getElementById("oct-readout");
+    if (octEl) octEl.textContent = `OCT ${state.masterOctave > 0 ? "+" : ""}${state.masterOctave}`;
+    refreshSlotBtns();
   }
 
   function stepBassMode(delta) {
@@ -2143,6 +2201,7 @@
       dragging = true;
       moved = false;
       lastY = e.clientY;
+      knobEl.classList.add("pressed");
       knobEl.setPointerCapture(e.pointerId);
     });
     knobEl.addEventListener("pointermove", (e) => {
@@ -2156,14 +2215,133 @@
       }
     });
     knobEl.addEventListener("pointerup", () => {
+      knobEl.classList.remove("pressed");
       if (dragging && !moved) clickKnob(k);
       dragging = false;
+    });
+    knobEl.addEventListener("pointercancel", () => {
+      knobEl.classList.remove("pressed");
+      dragging = false;
+    });
+    knobEl.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+        e.preventDefault();
+        turnKnob(k, 1);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        turnKnob(k, -1);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        e.stopPropagation();
+        clickKnob(k);
+      }
     });
     knobEl.addEventListener("wheel", (e) => {
       e.preventDefault();
       turnKnob(k, e.deltaY < 0 ? 1 : -1);
     }, { passive: false });
   });
+
+  // Master Volume Knob
+  const volKnob = document.getElementById("vol-knob");
+  function applyVolume(nextVol) {
+    state.volume = clamp(nextVol, 0, 0.6);
+    synth.setVolume(state.volume);
+    const angle = -130 + (state.volume / 0.6) * 260;
+    if (volKnob) volKnob.style.setProperty("--angle", `${angle}deg`);
+  }
+  if (volKnob) {
+    applyVolume(state.volume);
+    let vDrag = false, vY = 0;
+    volKnob.addEventListener("pointerdown", (e) => {
+      vDrag = true;
+      vY = e.clientY;
+      volKnob.setPointerCapture(e.pointerId);
+    });
+    volKnob.addEventListener("pointermove", (e) => {
+      if (!vDrag) return;
+      const dy = vY - e.clientY;
+      if (Math.abs(dy) >= 4) {
+        applyVolume(state.volume + dy * 0.004);
+        vY = e.clientY;
+      }
+    });
+    volKnob.addEventListener("pointerup", () => { vDrag = false; });
+    volKnob.addEventListener("pointercancel", () => { vDrag = false; });
+    volKnob.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      applyVolume(state.volume + (e.deltaY < 0 ? 0.04 : -0.04));
+    }, { passive: false });
+    volKnob.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+        e.preventDefault();
+        applyVolume(state.volume + 0.05);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        applyVolume(state.volume - 0.05);
+      }
+    });
+  }
+
+  // Preset Slot Buttons 1-8 (switch live chord synth patch slot)
+  const slotBtns = document.querySelectorAll(".slot-btn");
+  function refreshSlotBtns() {
+    slotBtns.forEach((b) => {
+      b.setAttribute("aria-pressed", Number(b.dataset.slot) === state.liveSound ? "true" : "false");
+    });
+  }
+  slotBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      state.liveSound = clamp(Number(b.dataset.slot), 0, 7);
+      refreshSlotBtns();
+      revoiceIfActive();
+    });
+  });
+
+  // Metronome Button
+  const metBtn = document.getElementById("met-btn");
+  if (metBtn) {
+    metBtn.addEventListener("click", () => {
+      state.metronome = !state.metronome;
+      state.lastMetBeat = -1;
+      metBtn.setAttribute("aria-pressed", state.metronome ? "true" : "false");
+    });
+  }
+
+  // Stop / Panic Button
+  const stopBtn = document.getElementById("stop-btn");
+  if (stopBtn) {
+    stopBtn.addEventListener("click", () => {
+      state.latch = 0;
+      state.heldKeys.clear();
+      stopChordVoicesOnly();
+      synth.allOff();
+      refreshDomKeys();
+    });
+  }
+
+  // Help Quick Guide Drawer
+  const helpBtn = document.getElementById("help-btn");
+  const helpDrawer = document.getElementById("help-drawer");
+  if (helpBtn && helpDrawer) {
+    helpBtn.addEventListener("click", () => {
+      const open = helpDrawer.hasAttribute("hidden");
+      if (open) helpDrawer.removeAttribute("hidden");
+      else helpDrawer.setAttribute("hidden", "");
+      helpBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+
+  // Labels Toggle
+  const labelsBtn = document.getElementById("labels-btn");
+  const pianoContainer = document.getElementById("piano-container");
+  if (labelsBtn && pianoContainer) {
+    labelsBtn.addEventListener("click", () => {
+      const hidden = pianoContainer.classList.toggle("hide-labels");
+      labelsBtn.setAttribute("aria-pressed", hidden ? "false" : "true");
+      labelsBtn.textContent = hidden ? "LABELS: OFF" : "LABELS: ON";
+    });
+  }
 
   const shiftBtn = document.getElementById("shift-btn");
   shiftBtn.addEventListener("click", () => {
@@ -2187,10 +2365,11 @@
   if (octUpBtn) octUpBtn.addEventListener("click", () => stepMasterOctave(1));
 
   const seqBtn = document.getElementById("seq-btn");
+  const seqStatus = document.getElementById("seq-status");
   seqBtn.addEventListener("click", () => {
     state.seqOn = !state.seqOn;
     seqBtn.setAttribute("aria-pressed", state.seqOn ? "true" : "false");
-    seqBtn.textContent = state.seqOn ? "SEQ ON" : "SEQ OFF";
+    if (seqStatus) seqStatus.textContent = state.seqOn ? "SEQ ON" : "SEQ OFF";
     if (!state.seqOn) {
       state.heldKeys.clear();
       stopChordVoicesOnly();
@@ -2209,30 +2388,46 @@
     document.getElementById("bpm-val").textContent = String(state.bpm);
   });
 
-  // ---------------- Build 24-Key OP-1 Field Piano ----------------
+  // ---------------- Build Exact 1:1 OP-1 Field Piano (960x347 coordinates) ----------------
   const wLayer = document.getElementById("wkeys-layer");
   const bLayer = document.getElementById("bkeys-layer");
   const IS_BLACK = [0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0];
   const WHITE_POS = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6];
+  const BLACK_CX = [225.6, 277.7, 329.7, 434.0, 486.2, 590.4, 642.5, 694.5, 798.8, 850.8];
+  const WHITE_X0 = 174.8;
+  const WHITE_PITCH = 52.1;
   const QWERTY_LEFT = {
     KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyF: 5, KeyV: 6,
     KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11,
     Comma: 12, KeyL: 13, Period: 14, Semicolon: 15, Slash: 16
   };
   const keyEls = new Map();
+  let bIdx = 0;
 
   for (let oct = 0; oct < 2; oct++) {
     for (let k = 0; k < 12; k++) {
       const idx = oct * 12 + k;
       const el = document.createElement("button");
       el.type = "button";
-      el.className = IS_BLACK[k] ? "bkey" : "wkey";
-      el.innerHTML = `<span class="kchord"></span><span class="kname">${KEY_LABELS[k]}</span>`;
       if (IS_BLACK[k]) {
-        const wSlot = oct * 7 + WHITE_POS[k];
-        el.style.left = `${((wSlot + 1) / 14) * 100}%`;
+        el.className = "bkey";
+        const cx = BLACK_CX[bIdx++];
+        el.style.left = `${(cx / 960) * 100}%`;
+        el.style.top = `${(199.5 / 347) * 100}%`;
+        el.style.width = `${(34.4 / 960) * 100}%`;
+        el.style.height = `${(34.4 / 347) * 100}%`;
+        el.innerHTML = `<span class="kchord"></span><span class="kname">${KEY_LABELS[k]}</span>`;
+        el.setAttribute("aria-label", `${KEY_LABELS[k]} key`);
         bLayer.appendChild(el);
       } else {
+        const wSlot = oct * 7 + WHITE_POS[k];
+        el.className = "wkey";
+        el.style.left = `${((WHITE_X0 + wSlot * WHITE_PITCH) / 960) * 100}%`;
+        el.style.top = `${(226.8 / 347) * 100}%`;
+        el.style.width = `${(49.7 / 960) * 100}%`;
+        el.style.height = `${(101.8 / 347) * 100}%`;
+        el.innerHTML = `<span class="wcap"><span class="kchord"></span><span class="kname">${KEY_LABELS[k]}</span></span>`;
+        el.setAttribute("aria-label", `${KEY_LABELS[k]} key`);
         wLayer.appendChild(el);
       }
       el.addEventListener("pointerdown", (e) => {
@@ -2244,6 +2439,14 @@
       el.addEventListener("pointercancel", () => releaseKey(idx));
       keyEls.set(idx, el);
     }
+  }
+
+  const playBtn = document.getElementById("play-btn");
+  if (playBtn) {
+    playBtn.addEventListener("click", () => {
+      clickKnob(0);
+      playBtn.setAttribute("aria-pressed", state.latch ? "true" : "false");
+    });
   }
 
   function refreshDomKeys() {
@@ -2258,7 +2461,9 @@
       el.classList.toggle("in-chord", chordPcs.has(pc));
       let label = "";
       if (i < 12 || state.rhMode === 0) {
-        label = formatChordName(resolveChord(set, i, state.keyMinor), state.key);
+        const ch = resolveChord(set, i, state.keyMinor);
+        const full = formatChordName(ch, state.key);
+        label = (IS_BLACK[i % 12] || full.length > 6) ? formatCompactChord(ch, state.key) : full;
       } else if (state.rhMode === 1) {
         label = "MEL";
       } else {
@@ -2268,6 +2473,10 @@
       el.querySelector(".kchord").textContent = label;
     }
     updateRhLabel();
+    const octEl = document.getElementById("oct-readout");
+    if (octEl) octEl.textContent = `OCT ${state.masterOctave > 0 ? "+" : ""}${state.masterOctave}`;
+    if (playBtn) playBtn.setAttribute("aria-pressed", state.latch ? "true" : "false");
+    refreshSlotBtns();
   }
 
   window.addEventListener("keydown", (e) => {
@@ -2295,19 +2504,22 @@
   });
 
   const scaleBtn = document.getElementById("scale-btn");
+  const faceplate = document.getElementById("op1f-faceplate");
   if (scaleBtn) {
     scaleBtn.addEventListener("click", () => {
-      const real = canvas.classList.toggle("real-size");
+      const target = faceplate || canvas;
+      const real = target.classList.toggle("real-size");
       scaleBtn.setAttribute("aria-pressed", real ? "true" : "false");
-      scaleBtn.textContent = real ? "VIEW: 1:1 (55mm)" : "VIEW: FIT";
+      scaleBtn.textContent = real ? "VIEW: 1:1 (288mm)" : "VIEW: FIT";
     });
   }
 
   // ---------------- Optional Web MIDI Input ----------------
   const midiBtn = document.getElementById("midi-btn");
+  const midiStatus = document.getElementById("midi-status");
   midiBtn.addEventListener("click", async () => {
     if (!navigator.requestMIDIAccess) {
-      midiBtn.textContent = "NO MIDI";
+      if (midiStatus) midiStatus.textContent = "NO MIDI";
       return;
     }
     try {
@@ -2324,10 +2536,10 @@
           else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) releaseKey(norm);
         };
       }
-      midiBtn.textContent = count > 0 ? `MIDI: ${count} IN` : "MIDI: NONE";
+      if (midiStatus) midiStatus.textContent = count > 0 ? `MIDI: ${count} IN` : "MIDI: NONE";
       midiBtn.setAttribute("aria-pressed", count > 0 ? "true" : "false");
     } catch (_) {
-      midiBtn.textContent = "MIDI ERR";
+      if (midiStatus) midiStatus.textContent = "MIDI ERR";
     }
   });
 
